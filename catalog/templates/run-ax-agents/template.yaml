@@ -1,0 +1,149 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: run-ax-agents
+  title: Run AI agents
+  description: >-
+    Give AI agents a list of tasks. Each task gets its own agent (Claude Code, or a free simulated
+    stand-in) in its own gVisor sandbox on Google AX + Agent Substrate. Agents show their diff, get a
+    read-only AI review, then wait for your approval suspended in storage, using no CPU or RAM.
+  tags: [ai, agents, google-ax]
+spec:
+  owner: group:default/platform-team
+  type: ai-agents
+  parameters:
+    - title: Choose tasks
+      description: One agent is started per ticked or typed task.
+      properties:
+        coderTasks:
+          title: "Coder tasks"
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              - "Implement call_webhook in app.py as its TODO describes: retry up to 3 times with a short delay. Standard library only."
+              - "Implement is_valid_ticket_id in app.py as its docstring describes."
+              - "Add a summarize_ticket(ticket_id, title, tags) function to app.py that returns \"[ID] Title (tags: a, b)\", omitting the tags part when there are none."
+              - "Add a days_since(iso_date) function to app.py that returns the number of days between a YYYY-MM-DD date and today."
+              - "Add a priority_label(score) function to app.py that maps 0-3 to \"low\", 4-6 to \"medium\" and 7-10 to \"high\", raising ValueError otherwise."
+              - "Add type hints to every function in app.py without changing behaviour."
+              - "Add a slugify(title) function to app.py that lowercases, replaces runs of non-alphanumerics with '-', and strips leading/trailing dashes."
+              - "Add a parse_ticket_number(ticket_id) function to app.py that returns the part after 'TICKET-' and raises ValueError for anything else."
+              - "Add a normalize_tags(tags) function to app.py that lowercases, strips, de-duplicates and sorts a list of tags."
+              - "Add a format_duration(seconds) function to app.py that returns strings like \"1h 2m 3s\", omitting zero parts."
+              - "Add a truncate(text, limit) function to app.py that cuts text to at most `limit` characters, ending with an ellipsis when cut."
+              - "Add an is_business_day(date) function to app.py that returns False for Saturdays and Sundays."
+              - "Add a deep_merge(a, b) function to app.py that merges nested dicts, with values from b winning."
+              - "Add a chunk(items, size) generator to app.py that yields lists of at most `size` items."
+              - "Add a generic retry(times, delay) decorator to app.py and use it to implement call_webhook."
+              - "Implement call_webhook in app.py with retries, logging every attempt and the final failure with the standard logging module."
+              - "Add a small command-line entry point to app.py (argparse) that checks whether a ticket id given as an argument is valid."
+              - "Add a TicketStatus Enum (OPEN, IN_PROGRESS, DONE) to app.py and a can_transition(old, new) function allowing only forward moves."
+              - "Add a parse_iso_date(text) function to app.py that returns a date and raises ValueError with a clear message on bad input."
+              - "Add a count_by_tag(tickets) function to app.py that takes a list of dicts with a 'tags' list and returns a tag -> count dict."
+              - "Add a safe_json_loads(text, default=None) function to app.py that returns `default` instead of raising on invalid JSON."
+              - "Add a mask_email(address) function to app.py that keeps the first letter of the local part and the domain, e.g. j***@example.com."
+          default:
+            - "Implement call_webhook in app.py as its TODO describes: retry up to 3 times with a short delay. Standard library only."
+            - "Implement is_valid_ticket_id in app.py as its docstring describes."
+            - "Add a summarize_ticket(ticket_id, title, tags) function to app.py that returns \"[ID] Title (tags: a, b)\", omitting the tags part when there are none."
+            - "Add a days_since(iso_date) function to app.py that returns the number of days between a YYYY-MM-DD date and today."
+            - "Add a priority_label(score) function to app.py that maps 0-3 to \"low\", 4-6 to \"medium\" and 7-10 to \"high\", raising ValueError otherwise."
+            - "Add type hints to every function in app.py without changing behaviour."
+          ui:widget: checkboxes
+        testerTasks:
+          title: "Test-writer tasks"
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              - "Implement is_valid_ticket_id in app.py, then write unittest tests for it in a new test_app.py and run them."
+              - "Implement call_webhook in app.py as its TODO describes, then write unittest tests for it in test_app.py using unittest.mock and run them."
+              - "Write unittest tests for a slugify(title) function in app.py (add it if missing) covering spaces, punctuation and empty input."
+              - "Write unittest tests for a normalize_tags(tags) function in app.py (add it if missing) covering duplicates, case and whitespace."
+              - "Write unittest tests for a truncate(text, limit) function in app.py (add it if missing) covering short text, exact length and cut text."
+              - "Write unittest tests for a chunk(items, size) generator in app.py (add it if missing) covering empty lists and uneven sizes."
+              - "Write unittest tests for a format_duration(seconds) function in app.py (add it if missing) covering 0, 59, 3600 and 3725 seconds."
+              - "Write unittest tests for a mask_email(address) function in app.py (add it if missing) covering normal and one-letter addresses."
+              - "Write unittest tests for a priority_label(score) function in app.py (add it if missing) covering each band and invalid scores."
+              - "Write unittest tests for a days_since(iso_date) function in app.py (add it if missing) using a fixed date via unittest.mock."
+          default:
+            - "Implement is_valid_ticket_id in app.py, then write unittest tests for it in a new test_app.py and run them."
+            - "Implement call_webhook in app.py as its TODO describes, then write unittest tests for it in test_app.py using unittest.mock and run them."
+            - "Write unittest tests for a slugify(title) function in app.py (add it if missing) covering spaces, punctuation and empty input."
+          ui:widget: checkboxes
+        docsTasks:
+          title: "Docs-writer tasks"
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              - "Add a \"Usage\" section to README.md with a short example for each function in app.py."
+              - "Create a CHANGELOG.md describing the functions currently in app.py, in Keep a Changelog format."
+              - "Add a standard Python .gitignore file to the repository."
+              - "Add a Makefile with a `test` target that runs python3 -m unittest."
+              - "Add a minimal pyproject.toml for this project (name, version, requires-python >= 3.10)."
+              - "Add a module docstring to app.py and clear docstrings to every function that lacks one, without changing any code."
+              - "Create a CONTRIBUTING.md explaining how to run the code and tests and how to propose a change."
+              - "Create docs/ARCHITECTURE.md describing what app.py contains and how its functions fit together."
+              - "Add a \"Project status\" section to README.md listing which functions are implemented and which are TODOs."
+              - "Create a SECURITY.md describing how to report a vulnerability in this project."
+          default:
+            - "Add a \"Usage\" section to README.md with a short example for each function in app.py."
+            - "Create a CHANGELOG.md describing the functions currently in app.py, in Keep a Changelog format."
+            - "Add a standard Python .gitignore file to the repository."
+          ui:widget: checkboxes
+        customTasks:
+          title: Your own tasks
+          type: array
+          items:
+            type: object
+            required: [task]
+            properties:
+              task:
+                title: Task
+                type: string
+              role:
+                title: Role
+                type: string
+                default: coder
+                enum: [coder, tester, docs]
+                enumNames: [Coder, Test writer, Docs writer]
+    - title: How to run them
+      properties:
+        simulate:
+          title: Simulate
+          description: Free stand-in agents (no model, no network). Sandboxes, snapshots, scheduling and memory are real.
+          type: boolean
+          default: true
+        push:
+          title: Push approved changes to GitHub
+          description: Claude agents only. Each approved change is pushed to its own branch.
+          type: boolean
+          default: true
+  steps:
+    - id: run
+      name: Start the agents
+      action: ax:run-agents
+      input:
+        coderTasks: ${{ parameters.coderTasks }}
+        testerTasks: ${{ parameters.testerTasks }}
+        docsTasks: ${{ parameters.docsTasks }}
+        customTasks: ${{ parameters.customTasks }}
+        simulate: ${{ parameters.simulate }}
+        push: ${{ parameters.push }}
+  output:
+    links:
+      - title: Watch them on the AI Agents page
+        url: /ax-agents
+      - title: Open the repository in the catalog
+        icon: catalog
+        entityRef: component:default/tag-transition-target
+    text:
+      - title: Agents started
+        content: |
+          Started **${{ steps.run.output.count }}** agent(s). They appear on the AI Agents page and on the
+          repository's **AI Agents** tab. Each one sleeps in snapshot storage while it waits for your review.

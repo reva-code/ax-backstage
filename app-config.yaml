@@ -1,5 +1,5 @@
 app:
-  title: Scaffolded Backstage App
+  title: Developer Portal · AI Agents
   baseUrl: http://localhost:3000
 
   # Enable all packages by default, this will discover packages from packages/app/package.json
@@ -206,6 +206,18 @@ catalog:
       rules:
         - allow: [User, Group]
 
+    # AI agent platform: the target repo, the platform system and its team
+    - type: file
+      target: ../../catalog/entities.yaml
+      rules:
+        - allow: [Component, System, Group]
+
+    # "Run AI agents" template (uses the custom ax:run-agents action)
+    - type: file
+      target: ../../catalog/templates/run-ax-agents/template.yaml
+      rules:
+        - allow: [Template]
+
     ## Uncomment these lines to add more example data
     # - type: url
     #   target: https://github.com/backstage/backstage/blob/master/packages/catalog-model/examples/all.yaml
@@ -228,3 +240,9 @@ permission:
 mcpActions:
   name: 'My Company Backstage' # defaults to "backstage"
   description: 'Tools for managing your software catalog, creating new services from templates, and exploring your developer portal' # optional
+
+# AI Agents plugins. The backend calls the AX Agent Control server's existing API;
+# the page links to its live dashboard.
+axAgents:
+  serverUrl: http://localhost:8787
+  dashboardUrl: http://localhost:8787

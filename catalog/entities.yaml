@@ -1,0 +1,55 @@
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform-team
+  description: Runs the AI agent platform (Google AX + Agent Substrate)
+spec:
+  type: team
+  children: []
+  members: [guest]
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: ax-agent-platform
+  title: AI agent platform
+  description: Sandboxed AI coding agents on Google AX and Agent Substrate (gVisor), with suspend-while-waiting.
+  links:
+    - url: http://localhost:8787
+      title: Live dashboard
+    - url: https://github.com/reva-code/ax-agent-control
+      title: Source (ax-agent-control)
+spec:
+  owner: group:default/platform-team
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ax-agent-control
+  title: AX Agent Control
+  description: Scheduler and dashboard that run AI agents on Google AX + Agent Substrate.
+  annotations:
+    github.com/project-slug: reva-code/ax-agent-control
+  tags: [python, ai-agents]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: ax-agent-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: tag-transition-target
+  title: tag-transition-target
+  description: The repository the AI agents work on. Its AI Agents tab shows agents working on it.
+  annotations:
+    github.com/project-slug: reva-code/tag-transition-target
+    ax-agents/repo: reva-code/tag-transition-target
+  tags: [python]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: ax-agent-platform

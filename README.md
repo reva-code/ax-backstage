@@ -1,10 +1,64 @@
-# [Backstage](https://backstage.io)
+# AI Agents in Backstage
 
-This is your newly scaffolded Backstage App, Good Luck!
+A Backstage app with four custom plugins that bring the AX Agent Control platform (sandboxed AI
+coding agents on Google AX + Agent Substrate) into the developer portal. The original dashboard
+(`ui/server.py` on port 8787) keeps running unchanged; Backstage only calls its existing API.
 
-To start the app, run:
+## The plugins
 
-```sh
-yarn install
-yarn start
+| Plugin | Package | What it does |
+|---|---|---|
+| **AI Agents page** | `plugins/ax-agents` (frontend) | `/ax-agents` in the sidebar: KPIs, nodes → worker pods with booked memory, agents with Pause / Suspend / Resume / Resume on node / Approve / Stop, results with diffs and branch/PR links, activity feed, audit trail |
+| **Backend** | `plugins/ax-agents-backend` | `/api/ax-agents`: requires a signed-in user, validates input, records every action with Backstage's auditor and in an on-page audit trail, then calls the AX Agent Control server |
+| **AI Agents tab** | `plugins/ax-agents` (`EntityContentBlueprint`) | On any catalog entity with the `ax-agents/repo: <owner>/<repo>` annotation: agents working on that repo, waiting for review, and the changes they made |
+| **Run AI agents** template + `ax:run-agents` action | `plugins/scaffolder-backend-module-ax`, `catalog/templates/run-ax-agents` | A form to pick preloaded tasks per role (coder / test writer / docs writer), add your own, choose Simulate and Push. The action calls the backend **on behalf of the user who ran it**, so the run is audited under their name |
+
 ```
+Browser ── Backstage frontend (3000): AI Agents page · entity tab · template form
+               │ fetch plugin://ax-agents (user token)
+Backstage backend (7007)
+   ├─ ax-agents backend plugin ── auth check · validation · auditor ──┐
+   └─ scaffolder ── ax:run-agents (token on behalf of the user) ───────┤
+                                                                       ▼
+                         AX Agent Control server (8787, unchanged) ── AX + Agent Substrate ── gVisor sandboxes
+```
+
+Catalog data in `catalog/entities.yaml`: group `platform-team`, system `ax-agent-platform`,
+components `ax-agent-control` and `tag-transition-target` (annotated with `ax-agents/repo`).
+
+## Run it
+
+1. Start the cluster and the AX Agent Control server as usual
+   (`python3 ~/Desktop/google-ax-demo/ui/server.py`, http://localhost:8787).
+2. Start Backstage:
+   ```sh
+   yarn install   # first time only
+   yarn start     # frontend http://localhost:3000, backend http://localhost:7007
+   ```
+3. Open http://localhost:3000 and **Enter** as guest.
+
+Configuration (`app-config.yaml`):
+
+```yaml
+axAgents:
+  serverUrl: http://localhost:8787     # used by the backend plugin
+  dashboardUrl: http://localhost:8787  # "Live dashboard" link on the page
+```
+
+## Demo path
+
+1. **Create → Run AI agents**: tick tasks, keep *Simulate* on (or off with a working model key), Run.
+2. **AI Agents** in the sidebar: watch agents land on pods, sleep while waiting (review, CI, another
+   agent, rate limit), suspend one and **Resume on** the other node, then **Approve all waiting**.
+3. **Catalog → tag-transition-target → AI Agents** tab: the same agents from the repo's point of view,
+   with results and PR links.
+4. **Audit trail** on the AI Agents page: every run, approval, suspend and resume with the user who did it.
+
+## Notes
+
+- Built on Backstage 1.55 with the new frontend system. `yarn install` needed a `got` resolution in
+  the root `package.json` because a published dependency references a patch file it does not ship.
+- Guest sign-in only (`auth.providers.guest`). For real permissions, add an SSO provider and a
+  permission policy (for example, only the owning team can approve its repo's agents).
+- The backend's audit trail shown on the page is in memory; the Backstage auditor events go to the
+  backend log.
