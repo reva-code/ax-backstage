@@ -23,7 +23,7 @@ Backstage backend (7007)
                          AX Agent Control server (8787, unchanged) ── AX + Agent Substrate ── gVisor sandboxes
 ```
 
-Catalog data in `catalog/entities.yaml`: group `platform-team`, system `ax-agent-platform`,
+Catalog data in `catalog/entities.yaml` models the platform: domain, systems, components (portal, AX Agent Control, Google AX, Agent Substrate, AI coding agent, target repo), resources (cluster, worker pools, snapshot storage, databases) and their APIs. The Catalog Graph page opens on the dependency chain from the portal. Group `platform-team`, system `ax-agent-platform`,
 components `ax-agent-control` and `tag-transition-target` (annotated with `ax-agents/repo`).
 
 ## Run it

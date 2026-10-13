@@ -6,6 +6,16 @@ app:
   packages: all
 
   extensions:
+    # The Catalog Graph page opens on the AI agent platform instead of an empty canvas.
+    - page:catalog-graph:
+        config:
+          rootEntityRefs: ["component:default/developer-portal"]
+          selectedKinds: [component, resource, api]
+          selectedRelations: [dependsOn, providesApi, consumesApi]
+          unidirectional: true
+          mergeRelations: true
+          showArrowHeads: true
+          direction: LR
     # Default landing page configuration.
     # The catalog is mounted at /catalog by default but is overridden here to
     # serve as the root page. To switch to the Home page, comment out the
@@ -190,16 +200,6 @@ catalog:
   rules:
     - allow: [Component, System, API, Resource, Location]
   locations:
-    # Local example data, file locations are relative to the backend process, typically `packages/backend`
-    - type: file
-      target: ../../examples/entities.yaml
-
-    # Local example template
-    - type: file
-      target: ../../examples/template/template.yaml
-      rules:
-        - allow: [Template]
-
     # Local example organizational data
     - type: file
       target: ../../examples/org.yaml
@@ -210,7 +210,7 @@ catalog:
     - type: file
       target: ../../catalog/entities.yaml
       rules:
-        - allow: [Component, System, Group]
+        - allow: [Component, System, Group, Domain, Resource, API]
 
     # "Run AI agents" template (uses the custom ax:run-agents action)
     - type: file

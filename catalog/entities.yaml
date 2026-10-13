@@ -3,6 +3,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: platform-team
+  title: Platform team
   description: Runs the AI agent platform (Google AX + Agent Substrate)
 spec:
   type: team
@@ -10,33 +11,138 @@ spec:
   members: [guest]
 ---
 apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: ai-engineering
+  title: AI engineering
+  description: AI agents that do engineering work, and the platform they run on.
+spec:
+  owner: group:default/platform-team
+---
+apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
   name: ax-agent-platform
   title: AI agent platform
-  description: Sandboxed AI coding agents on Google AX and Agent Substrate (gVisor), with suspend-while-waiting.
+  description: Sandboxed AI coding agents on Google AX and Agent Substrate (gVisor), suspended to storage whenever they wait.
   links:
     - url: http://localhost:8787
       title: Live dashboard
+    - url: http://localhost:3000/ax-agents
+      title: AI Agents page
     - url: https://github.com/reva-code/ax-agent-control
       title: Source (ax-agent-control)
 spec:
   owner: group:default/platform-team
+  domain: domain:default/ai-engineering
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: ticketing
+  title: Ticketing
+  description: The ticket-tracking service the AI agents work on.
+spec:
+  owner: group:default/platform-team
+  domain: domain:default/ai-engineering
+
+# ---------------------------------------------------------------- components
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: developer-portal
+  title: Developer portal (Backstage)
+  description: This Backstage app. Its AI Agents plugins let engineers run, watch, approve and audit agents.
+  tags: [backstage, typescript]
+spec:
+  type: website
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  providesApis: ["api:default/ai-agents-portal-api"]
+  consumesApis: ["api:default/ax-agent-control-api"]
+  dependsOn: ["component:default/ax-agent-control"]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: ax-agent-control
   title: AX Agent Control
-  description: Scheduler and dashboard that run AI agents on Google AX + Agent Substrate.
+  description: Scheduler and live dashboard. Decides when agents run or sleep (review, CI, other agents, rate limits) and wakes them.
   annotations:
     github.com/project-slug: reva-code/ax-agent-control
-  tags: [python, ai-agents]
+  links:
+    - url: http://localhost:8787
+      title: Live dashboard
+  tags: [python, scheduler]
 spec:
   type: service
   lifecycle: experimental
   owner: group:default/platform-team
-  system: ax-agent-platform
+  system: system:default/ax-agent-platform
+  providesApis: ["api:default/ax-agent-control-api"]
+  consumesApis: ["api:default/ax-task-api", "api:default/substrate-control-api"]
+  dependsOn: ["component:default/ax-server", "component:default/agent-substrate", "component:default/ai-coding-agent"]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ax-server
+  title: Google AX
+  description: Agent-task orchestrator. Turns a task into a Substrate actor; create, start, suspend, resume, delete, and messages into a sandbox (ax ssh).
+  links:
+    - url: https://github.com/google/ax
+      title: google/ax
+  tags: [go, orchestrator]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  providesApis: ["api:default/ax-task-api"]
+  consumesApis: ["api:default/substrate-control-api"]
+  dependsOn: ["component:default/agent-substrate", "resource:default/ax-redis"]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: agent-substrate
+  title: Agent Substrate
+  description: Sandboxed actor runtime. Admits agents by declared size, places them on worker pods, pauses/suspends/resumes them with gVisor checkpoint/restore, enforces egress.
+  links:
+    - url: https://github.com/agent-substrate/substrate
+      title: agent-substrate/substrate
+  tags: [go, gvisor, runtime]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  providesApis: ["api:default/substrate-control-api"]
+  dependsOn:
+    - resource:default/substrate-postgres
+    - resource:default/snapshot-storage
+    - resource:default/worker-pool-kind-worker
+    - resource:default/worker-pool-kind-worker2
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ai-coding-agent
+  title: AI coding agent
+  description: "Claude Code (or a simulated stand-in) in a gVisor sandbox, one per task. Roles: coder, test writer, docs writer. Works on its own branch; a read-only AI review, then a human, approve before it pushes."
+  tags: [claude-code, agent]
+spec:
+  type: agent
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  dependsOn:
+    - resource:default/worker-pool-kind-worker
+    - resource:default/worker-pool-kind-worker2
+    - component:default/tag-transition-target
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -52,4 +158,187 @@ spec:
   type: service
   lifecycle: experimental
   owner: group:default/platform-team
-  system: ax-agent-platform
+  system: system:default/ticketing
+
+# ---------------------------------------------------------------- resources
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: kind-cluster
+  title: Kubernetes cluster (kind)
+  description: Local kind cluster in a Colima VM (6 CPU, 10 GB). Two worker nodes.
+spec:
+  type: kubernetes-cluster
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: worker-pool-kind-worker
+  title: Worker pool · kind-worker
+  description: 3 warm worker pods, each declaring 1 GiB / 2 CPU. Agents run here in gVisor sandboxes.
+spec:
+  type: worker-pool
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  dependsOn: ["resource:default/kind-cluster"]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: worker-pool-kind-worker2
+  title: Worker pool · kind-worker2
+  description: 3 warm worker pods, each declaring 1 GiB / 2 CPU. Agents run here in gVisor sandboxes.
+spec:
+  type: worker-pool
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  dependsOn: ["resource:default/kind-cluster"]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: snapshot-storage
+  title: Snapshot storage (rustfs)
+  description: S3-compatible bucket ate-snapshots. Suspended agents live here, using no CPU or RAM, and can resume on any node.
+spec:
+  type: object-storage
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  dependsOn: ["resource:default/kind-cluster"]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: substrate-postgres
+  title: Substrate database (Postgres)
+  description: Actors, templates, workers and their bookings.
+spec:
+  type: database
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  dependsOn: ["resource:default/kind-cluster"]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: ax-redis
+  title: AX task store (Redis)
+  description: AX task records and their status.
+spec:
+  type: database
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  dependsOn: ["resource:default/kind-cluster"]
+
+# ---------------------------------------------------------------- APIs
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: ai-agents-portal-api
+  title: AI Agents portal API
+  description: Backstage backend plugin (/api/ax-agents). Signed-in users only; every action is audited.
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  definition: |
+    openapi: 3.0.0
+    info: { title: AI Agents portal API, version: 0.1.0 }
+    paths:
+      /state: { get: { summary: Nodes, pods, agents, events and utilization, responses: { '200': { description: OK } } } }
+      /tasks: { get: { summary: Preloaded tasks per role, responses: { '200': { description: OK } } } }
+      /audit: { get: { summary: Who did what through Backstage, responses: { '200': { description: OK } } } }
+      /runs: { post: { summary: Start one agent per task, responses: { '202': { description: Started } } } }
+      /agents/{name}/{action}:
+        post:
+          summary: pause | suspend | resume (optional node) | approve | dismiss
+          parameters:
+            - { name: name, in: path, required: true, schema: { type: string } }
+            - { name: action, in: path, required: true, schema: { type: string } }
+          responses: { '202': { description: Accepted } }
+      /approve-all: { post: { summary: Approve every agent waiting for review, responses: { '200': { description: OK } } } }
+      /clear: { post: { summary: Forget finished agents, responses: { '200': { description: OK } } } }
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: ax-agent-control-api
+  title: AX Agent Control API
+  description: JSON API of the scheduler and dashboard (ui/server.py, port 8787).
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  definition: |
+    openapi: 3.0.0
+    info: { title: AX Agent Control API, version: 0.1.0 }
+    paths:
+      /api/state: { get: { summary: Topology, agents, events, utilization, responses: { '200': { description: OK } } } }
+      /api/tasks: { get: { summary: Preloaded tasks per role, responses: { '200': { description: OK } } } }
+      /api/batch: { post: { summary: "One agent per task: {tasks: [{prompt, role}], simulate, push}", responses: { '202': { description: Started } } } }
+      /api/agents/{name}/{action}:
+        post:
+          summary: pause | suspend | resume | dismiss | approve
+          parameters:
+            - { name: name, in: path, required: true, schema: { type: string } }
+            - { name: action, in: path, required: true, schema: { type: string } }
+          responses: { '202': { description: Accepted } }
+      /api/approve-all: { post: { summary: Approve every waiting agent, responses: { '200': { description: OK } } } }
+      /api/settings: { post: { summary: "push, parkDelay (demo pace)", responses: { '200': { description: OK } } } }
+      /api/clear: { post: { summary: Forget finished agents, responses: { '200': { description: OK } } } }
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: ax-task-api
+  title: Google AX task API
+  description: gRPC service of ax-server.
+spec:
+  type: grpc
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  definition: |
+    service AX {
+      rpc GetTask(GetTaskRequest) returns (Task);
+      rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+      rpc CreateTask(CreateTaskRequest) returns (Task);
+      rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse);
+      rpc SuspendTask(SuspendTaskRequest) returns (Task);
+      rpc ResumeTask(ResumeTaskRequest) returns (Task);
+      rpc WatchTask(WatchTaskRequest) returns (stream WatchTaskResponse);
+    }
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: substrate-control-api
+  title: Agent Substrate control API
+  description: gRPC Control service of ate-api-server (actors, workers, egress policies).
+spec:
+  type: grpc
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/ax-agent-platform
+  definition: |
+    service Control {
+      rpc GetActor(GetActorRequest) returns (Actor);
+      rpc ListActors(ListActorsRequest) returns (ListActorsResponse);
+      rpc CreateActor(CreateActorRequest) returns (Actor);
+      rpc UpdateActor(UpdateActorRequest) returns (Actor);
+      rpc PauseActor(PauseActorRequest) returns (PauseActorResponse);
+      rpc SuspendActor(SuspendActorRequest) returns (SuspendActorResponse);
+      rpc ResumeActor(ResumeActorRequest) returns (ResumeActorResponse);
+      rpc DeleteActor(DeleteActorRequest) returns (Actor);
+      rpc ListWorkers(ListWorkersRequest) returns (ListWorkersResponse);
+      rpc DrainWorker(DrainWorkerRequest) returns (Worker);
+      rpc CreateActorEgressPolicy(CreateActorEgressPolicyRequest) returns (EgressPolicy);
+    }
