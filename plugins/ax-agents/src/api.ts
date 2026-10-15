@@ -149,7 +149,6 @@ export const isAsleepWaiting = (a: Agent) => !!waitKind(a) && a.state !== 'RUNNI
 
 const WAIT_LABEL: Record<string, string> = {
   review: 'WAITING FOR REVIEW',
-  ci: 'WAITING FOR CI',
   ratelimit: 'RATE-LIMITED',
   agent: 'WAITING FOR AGENT',
 };
@@ -168,7 +167,12 @@ export function statusOf(a: Agent): { label: string; tone: Tone } {
     return { label: p[a.pending] ?? a.pending.toUpperCase(), tone: /PAUS/.test(p[a.pending] ?? '') ? 'pause' : 'wake' };
   }
   if (a.phase === 'starting') return { label: 'STARTING', tone: 'wake' };
-  if (isAsleepWaiting(a)) return { label: WAIT_LABEL[waitKind(a)!], tone: 'sleep' };
+  if (isAsleepWaiting(a)) {
+    const kind = waitKind(a)!;
+    // A wait type this page doesn't know yet still shows what it's waiting for.
+    const label = WAIT_LABEL[kind] ?? `WAITING: ${a.waitFor?.label ?? kind}`.toUpperCase();
+    return { label, tone: 'sleep' };
+  }
   if (a.waitFor?.released && a.state !== 'RUNNING') return { label: 'WAKING', tone: 'wake' };
   if (a.approved) return { label: 'APPROVED', tone: 'wake' };
   if (a.phase === 'queued') return { label: 'QUEUED', tone: 'sleep' };

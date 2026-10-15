@@ -13,7 +13,7 @@ const useStyles = makeStyles(theme => ({
 }));
 
 const WAIT_WORD: Record<string, string> = {
-  review: 'for review', ci: 'for CI', ratelimit: 'on a rate limit', agent: 'for another agent',
+  review: 'for review', ratelimit: 'on a rate limit', agent: 'for another agent',
 };
 
 export const AgentsPage = () => {
@@ -41,6 +41,9 @@ export const AgentsPage = () => {
   const byWait = Object.keys(WAIT_WORD)
     .map(k => [asleep.filter(a => waitKind(a) === k).length, WAIT_WORD[k]] as const)
     .filter(([n]) => n);
+  // Waits of a kind this page doesn't know yet are still counted.
+  const otherWaits = asleep.filter(a => !(waitKind(a)! in WAIT_WORD)).length;
+  if (otherWaits) byWait.push([otherWaits, 'for something else'] as const);
   const waitingReview = asleep.filter(a => waitKind(a) === 'review').length;
   const slept = agents.reduce((s, a) => s + (a.waits ?? []).reduce((t, w) => t + (w.asleep || 0), 0), 0);
   const nodes = state.nodes.map(n => n.name);

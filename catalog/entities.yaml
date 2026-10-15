@@ -70,7 +70,7 @@ kind: Component
 metadata:
   name: ax-agent-control
   title: AX Agent Control
-  description: Scheduler and live dashboard. Decides when agents run or sleep (review, CI, other agents, rate limits) and wakes them.
+  description: Scheduler and live dashboard. Decides when agents run or sleep (review, other agents, rate limits) and wakes them.
   annotations:
     github.com/project-slug: reva-code/ax-agent-control
   links:

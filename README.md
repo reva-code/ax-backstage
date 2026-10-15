@@ -48,7 +48,7 @@ axAgents:
 ## Demo path
 
 1. **Create → Run AI agents**: tick tasks, keep *Simulate* on (or off with a working model key), Run.
-2. **AI Agents** in the sidebar: watch agents land on pods, sleep while waiting (review, CI, another
+2. **AI Agents** in the sidebar: watch agents land on pods, sleep while waiting (review, another
    agent, rate limit), suspend one and **Resume on** the other node, then **Approve all waiting**.
 3. **Catalog → tag-transition-target → AI Agents** tab: the same agents from the repo's point of view,
    with results and PR links.
