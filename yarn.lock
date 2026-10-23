@@ -5529,6 +5529,54 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@internal/backstage-plugin-agent-factory-backend@workspace:^, @internal/backstage-plugin-agent-factory-backend@workspace:plugins/agent-factory-backend":
+  version: 0.0.0-use.local
+  resolution: "@internal/backstage-plugin-agent-factory-backend@workspace:plugins/agent-factory-backend"
+  dependencies:
+    "@backstage/backend-defaults": "npm:^0.18.0"
+    "@backstage/backend-plugin-api": "npm:^1.10.1"
+    "@backstage/backend-test-utils": "npm:^1.11.7"
+    "@backstage/catalog-client": "npm:^1.16.2"
+    "@backstage/cli": "npm:^0.36.6"
+    "@backstage/errors": "npm:^1.3.1"
+    "@backstage/plugin-catalog-node": "npm:^2.2.5"
+    "@backstage/types": "npm:^1.2.2"
+    "@types/express": "npm:^4.17.6"
+    "@types/supertest": "npm:^2.0.12"
+    express: "npm:^4.14.0"
+    express-promise-router: "npm:^4.1.0"
+    supertest: "npm:^6.2.4"
+    zod: "npm:^3.25.76 || ^4.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@internal/backstage-plugin-agent-factory@workspace:^, @internal/backstage-plugin-agent-factory@workspace:plugins/agent-factory":
+  version: 0.0.0-use.local
+  resolution: "@internal/backstage-plugin-agent-factory@workspace:plugins/agent-factory"
+  dependencies:
+    "@backstage/catalog-model": "npm:^1.10.1"
+    "@backstage/cli": "npm:^0.36.6"
+    "@backstage/core-components": "npm:^0.18.14"
+    "@backstage/frontend-defaults": "npm:^0.5.6"
+    "@backstage/frontend-dev-utils": "npm:^0.1.6"
+    "@backstage/frontend-plugin-api": "npm:^0.18.1"
+    "@backstage/frontend-test-utils": "npm:^0.6.4"
+    "@backstage/plugin-catalog-react": "npm:^3.2.3"
+    "@backstage/theme": "npm:^0.7.3"
+    "@backstage/ui": "npm:^0.18.0"
+    "@material-ui/core": "npm:^4.12.2"
+    "@material-ui/icons": "npm:^4.9.1"
+    "@testing-library/jest-dom": "npm:^6.0.0"
+    "@testing-library/react": "npm:^14.0.0"
+    "@testing-library/user-event": "npm:^14.0.0"
+    msw: "npm:^2.0.0"
+    react: "npm:^16.13.1 || ^17.0.0 || ^18.0.0"
+    react-use: "npm:^17.2.4"
+  peerDependencies:
+    react: ^16.13.1 || ^17.0.0 || ^18.0.0
+  languageName: unknown
+  linkType: soft
+
 "@internal/backstage-plugin-ax-agents-backend@workspace:^, @internal/backstage-plugin-ax-agents-backend@workspace:plugins/ax-agents-backend":
   version: 0.0.0-use.local
   resolution: "@internal/backstage-plugin-ax-agents-backend@workspace:plugins/ax-agents-backend"
@@ -5574,6 +5622,32 @@ __metadata:
     react-use: "npm:^17.2.4"
   peerDependencies:
     react: ^16.13.1 || ^17.0.0 || ^18.0.0
+  languageName: unknown
+  linkType: soft
+
+"@internal/backstage-plugin-catalog-backend-module-agent-factory@workspace:^, @internal/backstage-plugin-catalog-backend-module-agent-factory@workspace:plugins/catalog-backend-module-agent-factory":
+  version: 0.0.0-use.local
+  resolution: "@internal/backstage-plugin-catalog-backend-module-agent-factory@workspace:plugins/catalog-backend-module-agent-factory"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.10.1"
+    "@backstage/backend-test-utils": "npm:^1.11.7"
+    "@backstage/catalog-model": "npm:^1.10.1"
+    "@backstage/cli": "npm:^0.36.6"
+    "@backstage/plugin-catalog-backend": "npm:^4.0.0"
+    "@backstage/plugin-catalog-node": "npm:^2.2.5"
+  languageName: unknown
+  linkType: soft
+
+"@internal/backstage-plugin-scaffolder-backend-module-agent-factory@workspace:^, @internal/backstage-plugin-scaffolder-backend-module-agent-factory@workspace:plugins/scaffolder-backend-module-agent-factory":
+  version: 0.0.0-use.local
+  resolution: "@internal/backstage-plugin-scaffolder-backend-module-agent-factory@workspace:plugins/scaffolder-backend-module-agent-factory"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.10.1"
+    "@backstage/backend-test-utils": "npm:^1.11.7"
+    "@backstage/cli": "npm:^0.36.6"
+    "@backstage/plugin-scaffolder-backend": "npm:^4.2.0"
+    "@backstage/plugin-scaffolder-node": "npm:^0.13.7"
+    "@backstage/plugin-scaffolder-node-test-utils": "npm:^0.3.15"
   languageName: unknown
   linkType: soft
 
@@ -13819,6 +13893,7 @@ __metadata:
     "@backstage/plugin-techdocs-module-addons-contrib": "npm:^1.1.40"
     "@backstage/plugin-user-settings": "npm:^0.9.7"
     "@backstage/ui": "npm:^0.18.0"
+    "@internal/backstage-plugin-agent-factory": "workspace:^"
     "@internal/backstage-plugin-ax-agents": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
@@ -14463,7 +14538,10 @@ __metadata:
     "@backstage/plugin-signals-backend": "npm:^0.3.19"
     "@backstage/plugin-techdocs-backend": "npm:^2.3.0"
     "@backstage/plugin-user-settings-backend": "npm:^0.4.7"
+    "@internal/backstage-plugin-agent-factory-backend": "workspace:^"
     "@internal/backstage-plugin-ax-agents-backend": "workspace:^"
+    "@internal/backstage-plugin-catalog-backend-module-agent-factory": "workspace:^"
+    "@internal/backstage-plugin-scaffolder-backend-module-agent-factory": "workspace:^"
     "@internal/backstage-plugin-scaffolder-backend-module-ax": "workspace:^"
     app: "link:../app"
     better-sqlite3: "npm:^12.0.0"

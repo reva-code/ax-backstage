@@ -62,3 +62,18 @@ axAgents:
   permission policy (for example, only the owning team can approve its repo's agents).
 - The backend's audit trail shown on the page is in memory; the Backstage auditor events go to the
   backend log.
+
+## Agent Factory integration
+
+Four more custom packages connect [Agent Factory](../agent-factory) (the Super Agent that reuses or
+creates specialist agents and runs them as a team) to the portal:
+
+| Package | What it provides |
+|---|---|
+| `plugins/agent-factory` (frontend) | **Agent Factory page** (`/agent-factory`): ask the Super Agent, approve or reject its plan, see its reuse/create decisions with scores, the plan, the final answer, the agent registry and an audit trail. **Agent Factory tab** on every agent's catalog page: its role, skills, model and the tasks it worked on |
+| `plugins/agent-factory-backend` | `/api/agent-factory`: signed-in users only, validated, every submit/approve/reject/cancel audited, then calls Agent Factory's API (`agentFactory.baseUrl`, default :8000) |
+| `plugins/catalog-backend-module-agent-factory` | Mirrors the registry into the catalog every minute: each agent is a Component (`ai-agent`, part of `agent-factory`), each skill a Resource (`agent-skill`) its agents depend on. Agents the Super Agent creates appear automatically |
+| `plugins/scaffolder-backend-module-agent-factory` + `catalog/templates/ask-agent-factory` | **Ask the Agent Factory** template; the `agent-factory:run-task` action submits on behalf of the user |
+
+Agent Factory itself is unchanged. Start it with `~/Desktop/start-ax-demo.sh` (API on :8000 without
+the LiteLLM proxy, UI on :5173), or by hand as its README describes.

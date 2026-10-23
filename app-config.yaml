@@ -11,7 +11,7 @@ app:
         config:
           rootEntityRefs: ["component:default/developer-portal"]
           selectedKinds: [component, resource, api]
-          selectedRelations: [dependsOn, providesApi, consumesApi]
+          selectedRelations: [dependsOn, providesApi, consumesApi, hasPart]
           unidirectional: true
           mergeRelations: true
           showArrowHeads: true
@@ -212,6 +212,12 @@ catalog:
       rules:
         - allow: [Component, System, Group, Domain, Resource, API]
 
+    # "Ask the Agent Factory" template (uses the custom agent-factory:run-task action)
+    - type: file
+      target: ../../catalog/templates/ask-agent-factory/template.yaml
+      rules:
+        - allow: [Template]
+
     # "Run AI agents" template (uses the custom ax:run-agents action)
     - type: file
       target: ../../catalog/templates/run-ax-agents/template.yaml
@@ -246,3 +252,8 @@ mcpActions:
 axAgents:
   serverUrl: http://localhost:8787
   dashboardUrl: http://localhost:8787
+
+# Agent Factory plugins: the backend and the catalog module call its API; the page links to its UI.
+agentFactory:
+  baseUrl: http://localhost:8000
+  uiUrl: http://localhost:5173

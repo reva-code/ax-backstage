@@ -62,8 +62,8 @@ spec:
   owner: group:default/platform-team
   system: system:default/ax-agent-platform
   providesApis: ["api:default/ai-agents-portal-api"]
-  consumesApis: ["api:default/ax-agent-control-api"]
-  dependsOn: ["component:default/ax-agent-control"]
+  consumesApis: ["api:default/ax-agent-control-api", "api:default/agent-factory-api"]
+  dependsOn: ["component:default/ax-agent-control", "component:default/agent-factory"]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -342,3 +342,59 @@ spec:
       rpc DrainWorker(DrainWorkerRequest) returns (Worker);
       rpc CreateActorEgressPolicy(CreateActorEgressPolicyRequest) returns (EgressPolicy);
     }
+
+# ---------------------------------------------------------------- Agent Factory
+# Its agents and skills are added automatically by the catalog-backend-module-agent-factory provider.
+
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: agent-factory
+  title: Agent Factory
+  description: "Multi-agent platform: a Super Agent reuses or creates specialist agents for each request and runs them as a team."
+  links:
+    - url: http://localhost:3000/agent-factory
+      title: Agent Factory page
+    - url: http://localhost:5173
+      title: Agent Factory UI
+spec:
+  owner: group:default/platform-team
+  domain: domain:default/ai-engineering
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: agent-factory
+  title: Agent Factory (Super Agent)
+  description: "Analyzes a request, reuses or creates agents (match score vs threshold), plans a DAG, runs agents that can ask and delegate to each other, applies content guards, and synthesizes the answer. LLM calls through LiteLLM."
+  tags: [python, fastapi, litellm, multi-agent]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/agent-factory
+  providesApis: ["api:default/agent-factory-api"]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: agent-factory-api
+  title: Agent Factory API
+  description: REST API of Agent Factory (FastAPI, port 8000).
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/agent-factory
+  definition: |
+    openapi: 3.0.0
+    info: { title: Agent Factory API, version: 0.1.0 }
+    paths:
+      /api/tasks: { get: { summary: Task history, responses: { '200': { description: OK } } }, post: { summary: "Start the Super Agent: {requirement, require_approval}", responses: { '202': { description: Started } } } }
+      /api/tasks/{id}: { get: { summary: "Task with analysis, decisions, plan, steps, messages, output", parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } } }
+      /api/tasks/{id}/stream: { get: { summary: Live events (SSE), parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } } }
+      /api/tasks/{id}/approve: { post: { summary: Approve the plan, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } } }
+      /api/tasks/{id}/reject: { post: { summary: Reject the plan, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } } }
+      /api/agents: { get: { summary: Agent registry, responses: { '200': { description: OK } } } }
+      /api/skills: { get: { summary: Skill catalogue, responses: { '200': { description: OK } } } }

@@ -1,0 +1,48 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: ask-agent-factory
+  title: Ask the Agent Factory
+  description: >-
+    Describe what you need in plain language. Agent Factory's Super Agent splits it into parts, reuses the
+    best agent for each part or creates a new specialist, runs them as a team and writes the final answer.
+    New agents appear in the catalog automatically.
+  tags: [ai, agents, agent-factory]
+spec:
+  owner: group:default/platform-team
+  type: ai-agents
+  parameters:
+    - title: What do you need?
+      required: [requirement]
+      properties:
+        requirement:
+          title: Request
+          type: string
+          minLength: 3
+          ui:widget: textarea
+          ui:options:
+            rows: 5
+          ui:placeholder: "e.g. Research the benefits of gVisor sandboxes, then write a short summary and review it"
+        requireApproval:
+          title: Approve the plan before any agent runs
+          description: The Super Agent stops with its plan (and any new agents it wants to create) until you approve it on the Agent Factory page.
+          type: boolean
+          default: true
+  steps:
+    - id: run
+      name: Hand it to the Super Agent
+      action: agent-factory:run-task
+      input:
+        requirement: ${{ parameters.requirement }}
+        requireApproval: ${{ parameters.requireApproval }}
+  output:
+    links:
+      - title: Follow it on the Agent Factory page
+        url: /agent-factory
+      - title: Open the live view in Agent Factory
+        url: http://localhost:5173/tasks/${{ steps.run.output.taskId }}
+    text:
+      - title: Request sent
+        content: |
+          Task **${{ steps.run.output.taskId }}** is with the Super Agent (status: ${{ steps.run.output.status }}).
+          ${{ parameters.requireApproval and 'Approve its plan on the Agent Factory page.' or 'It will run straight away.' }}

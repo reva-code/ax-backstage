@@ -71,4 +71,7 @@ backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
 backend.add(import('@internal/backstage-plugin-ax-agents-backend'));
 backend.add(import('@internal/backstage-plugin-scaffolder-backend-module-ax'));
+backend.add(import('@internal/backstage-plugin-agent-factory-backend'));
+backend.add(import('@internal/backstage-plugin-catalog-backend-module-agent-factory'));
+backend.add(import('@internal/backstage-plugin-scaffolder-backend-module-agent-factory'));
 backend.start();
