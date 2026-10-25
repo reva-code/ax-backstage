@@ -27,6 +27,7 @@ export type Agent = {
   waitFor: { kind: string; label: string; since: number; released: boolean } | null;
   waits: { label: string; seconds: number; asleep: number }[];
   pushed: { sha: string; branch: string } | null;
+  snapshot: { kind: string; where: string } | null;
   diff: string[];
   activeMs: number;
   stateSinceMs: number;

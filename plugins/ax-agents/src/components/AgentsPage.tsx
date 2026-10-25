@@ -2,7 +2,8 @@ import { Box, Button, Grid, Typography, makeStyles } from '@material-ui/core';
 import { InfoCard, Progress, WarningPanel } from '@backstage/core-components';
 import { configApiRef, useApi } from '@backstage/frontend-plugin-api';
 import { useAgentActions, useClusterState, isAsleepWaiting, isFinished, waitKind, mb, fmtDuration } from '../api';
-import { AgentsTable, AuditList, ClusterView, ResultsTable } from './shared';
+import { AuditList, ResultsTable } from './shared';
+import { Board } from './Board';
 
 export const RUN_TEMPLATE_PATH = '/create/templates/default/run-ax-agents';
 
@@ -95,9 +96,12 @@ export const AgentsPage = () => {
           </Grid>
         ))}
 
-        <Grid item xs={12} md={8}>
-          <InfoCard title="Cluster" subheader="Nodes → worker pods. Booked = memory Substrate has reserved for admitted agents.">
-            <ClusterView state={state} />
+        <Grid item xs={12}>
+          <InfoCard
+            title="Live board"
+            subheader="Agents on their node and worker pod; suspended and queued agents in snapshot storage; finished agents below."
+          >
+            <Board state={state} onAction={act} onClearFinished={clearFinished} />
             <Box mt={2}>
               <Typography variant="body2">
                 RAM in use now <b>{mb(u.totalMemMi)}</b> · peak <b>{mb(u.peakMemMi)}</b> with at most {u.peakAwake} awake
@@ -111,7 +115,8 @@ export const AgentsPage = () => {
             </Box>
           </InfoCard>
         </Grid>
-        <Grid item xs={12} md={4}>
+
+        <Grid item xs={12}>
           <InfoCard title="Activity" subheader="What the scheduler and agents just did">
             <ul className={classes.events}>
               {[...state.events].reverse().slice(0, 40).map(e => (
@@ -123,11 +128,6 @@ export const AgentsPage = () => {
           </InfoCard>
         </Grid>
 
-        <Grid item xs={12}>
-          <InfoCard title={`Agents (${active.length})`}>
-            <AgentsTable agents={active} nodes={nodes} onAction={act} />
-          </InfoCard>
-        </Grid>
         <Grid item xs={12}>
           <InfoCard title={`Results (${finished.length})`}>
             <ResultsTable agents={finished} repoUrl={state.repoUrl} />
