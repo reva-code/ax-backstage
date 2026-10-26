@@ -46,7 +46,47 @@ export type ClusterState = {
     booked?: Record<string, { capMemMi: number; bookedMemMi: number; actors: number }>;
   };
   repoUrl: string;
+  agentFactory?: {
+    available: boolean;
+    axMode: boolean;
+    appUrl?: string;
+    actors: AfActor[];
+  };
 };
+
+/** An Agent Factory agent's long-lived AX sandbox (AX mode), as the dashboard reports it. */
+export type AfActor = {
+  actor: string;
+  agent_id: string;
+  label: string;
+  role: string;
+  description?: string;
+  created_by?: string;
+  state: string | null;
+  pod: string | null;
+  node: string | null;
+  activity: { what: string; instruction?: string; task_id?: string; step_id?: string } | null;
+};
+
+/** Agent Factory sandboxes that are awake; sleeping ones aren't running anything, so they aren't shown. */
+export function awakeAfActors(state: ClusterState): AfActor[] {
+  const af = state.agentFactory;
+  return af && af.available ? (af.actors ?? []).filter(a => a.state && a.state !== 'SUSPENDED') : [];
+}
+
+/** One status for an Agent Factory sandbox, used by the panel, the board and the numbers. */
+export function afStatus(a: AfActor): { label: string; tone: Tone; doing: string; working: boolean } {
+  if (a.state === 'SUSPENDED' || a.state === 'SUSPENDING')
+    return { label: 'SUSPENDED', tone: 'sleep', doing: 'idle · no CPU or RAM · woken automatically on its next job', working: false };
+  if (a.state === 'RESUMING' || a.state === 'CREATING')
+    return { label: 'WAKING', tone: 'wake', doing: 'waking up for a job…', working: false };
+  if (a.state === 'PAUSED') return { label: 'PAUSED', tone: 'pause', doing: 'paused', working: false };
+  if (a.activity) {
+    const what = a.activity.what === 'step' ? a.activity.instruction || 'working on a step' : `Super Agent: ${a.activity.what}`;
+    return { label: 'WORKING', tone: 'run', doing: `▶ ${what}`, working: true };
+  }
+  return { label: 'AWAKE · IDLE', tone: 'wake', doing: 'job done · going back to sleep (suspended within a few seconds)', working: false };
+}
 
 export type AuditEntry = {
   at: string;

@@ -125,6 +125,52 @@ export function useTask(id: string | null) {
   return { task: data?.[0] ?? undefined, error, refresh };
 }
 
+/** An agent's AX sandbox (Agent Factory's AX mode), as the AX dashboard reports it. */
+export type AfSandbox = {
+  actor: string;
+  agent_id: string;
+  label: string;
+  role: string;
+  state: string | null;
+  node: string | null;
+  activity: { what: string } | null;
+};
+
+/** Live sandbox state of Agent Factory's agents, read from the AI Agents plugin, every 2 s while `enabled`. */
+export function useSandboxes(enabled: boolean) {
+  const { fetch } = useApi(fetchApiRef);
+  const [sandboxes, setSandboxes] = useState<Record<string, AfSandbox>>({});
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let alive = true;
+    const load = async () => {
+      try {
+        const s = await fetch('plugin://ax-agents/state').then(json);
+        const rows: AfSandbox[] = s?.agentFactory?.actors ?? [];
+        if (alive) setSandboxes(Object.fromEntries(rows.map(r => [r.agent_id, r])));
+      } catch {
+        // The AX dashboard may be down; the task view works without sandbox details.
+      }
+    };
+    load();
+    const id = setInterval(load, 2000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, [enabled, fetch]);
+  return sandboxes;
+}
+
+/** Short label for a sandbox: what it is doing and where. */
+export function sandboxLabel(b?: AfSandbox): string {
+  if (!b || !b.state) return '–';
+  const where = b.node ? ` · ${b.node}` : '';
+  if (b.state === 'SUSPENDED' || b.state === 'SUSPENDING') return 'asleep · in storage';
+  if (b.state === 'RESUMING' || b.state === 'CREATING') return `waking${where}`;
+  return `${b.activity ? 'working' : 'awake · idle'}${where}`;
+}
+
 export function useTaskActions(onDone?: () => void) {
   const { fetch } = useApi(fetchApiRef);
   const alertApi = useApi(alertApiRef);

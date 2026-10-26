@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Box, Button, Typography, makeStyles, useTheme } from '@material-ui/core';
 import {
+  AfActor,
   Agent,
   ClusterState,
+  afStatus,
+  awakeAfActors,
   ROLE_LABEL,
   actionsOf,
   fmtDuration,
@@ -211,6 +214,33 @@ const AgentCard = ({
   );
 };
 
+/** An Agent Factory agent's sandbox while it is awake. No buttons: Agent Factory wakes and suspends it itself. */
+const AfCard = ({ actor: a, dark, appUrl }: { actor: AfActor; dark: boolean; appUrl?: string }) => {
+  const classes = useStyles();
+  const { label, tone, doing, working } = afStatus(a);
+  const [fg, bg] = (dark ? TONES.dark : TONES.light)[tone];
+  const factoryBlue = dark ? '#58a6ff' : '#0969da';
+  return (
+    <div
+      className={classes.card}
+      style={{ borderLeftColor: fg, cursor: appUrl ? 'pointer' : undefined }}
+      title="Managed by Agent Factory: woken for each job, suspended as soon as it has no work"
+      onClick={() => appUrl && window.open(appUrl, '_blank', 'noopener')}
+    >
+      <div className={classes.head}>
+        <span className={classes.badge} style={{ color: fg, background: bg }}>{label}</span>
+        <span className={classes.role} style={{ color: factoryBlue, borderColor: factoryBlue }}>AGENT FACTORY</span>
+        <span className={classes.name} style={{ fontFamily: 'inherit' }}>{a.role === 'super_agent' ? 'Super Agent' : a.label}</span>
+      </div>
+      {a.description && <div className={classes.task}>{a.description}</div>}
+      <div className={working ? classes.step : classes.activity} style={working ? undefined : { whiteSpace: 'normal' }}>{doing}</div>
+      <div className={classes.meta}>
+        <span className={classes.mono}>{[a.actor, a.pod?.slice(-5), a.node].filter(Boolean).join(' · ')}</span>
+      </div>
+    </div>
+  );
+};
+
 /** Where a card belongs, mirroring the AX Agent Control dashboard. */
 function placeOf(a: Agent, pods: Set<string>): string {
   if (a.phase === 'archived' || ((a.done || a.failed) && !a.worker)) return 'done';
@@ -239,6 +269,11 @@ export const Board = ({
   const by: Record<string, Agent[]> = {};
   for (const a of state.agents) (by[placeOf(a, pods)] ??= []).push(a);
   const storage = by.storage ?? [];
+  const af = awakeAfActors(state);
+  const afBy: Record<string, AfActor[]> = {};
+  for (const a of af) (afBy[a.pod && pods.has(a.pod) ? a.pod : 'storage'] ??= []).push(a);
+  const afStorage = afBy.storage ?? [];
+  const afCard = (a: AfActor) => <AfCard key={a.actor} actor={a} dark={isDark} appUrl={state.agentFactory?.appUrl} />;
   const done = by.done ?? [];
   const card = (a: Agent) => <AgentCard key={a.name} agent={a} nodes={nodes} dark={isDark} onAction={onAction} />;
 
@@ -246,7 +281,7 @@ export const Board = ({
     <>
       <div className={classes.lanes} style={{ gridTemplateColumns: `repeat(${Math.max(1, nodes.length)}, minmax(0, 1fr))` }}>
         {state.nodes.map(n => {
-          const count = n.workers.reduce((s, p) => s + (by[p]?.length ?? 0), 0);
+          const count = n.workers.reduce((s, p) => s + (by[p]?.length ?? 0) + (afBy[p]?.length ?? 0), 0);
           return (
             <div key={n.name} className={classes.lane}>
               <div className={classes.laneHead}>
@@ -266,7 +301,14 @@ export const Board = ({
                     </div>
                     <div className={classes.bar}><div className={classes.barFill} style={{ width: `${pct}%` }} /></div>
                     <div className={classes.slot}>
-                      {(by[pod] ?? []).length ? (by[pod] ?? []).map(card) : <span className={classes.empty}>idle · warm and ready</span>}
+                      {(by[pod] ?? []).length + (afBy[pod] ?? []).length ? (
+                        <>
+                          {(afBy[pod] ?? []).map(afCard)}
+                          {(by[pod] ?? []).map(card)}
+                        </>
+                      ) : (
+                        <span className={classes.empty}>idle · warm and ready</span>
+                      )}
                     </div>
                   </div>
                 );
@@ -278,12 +320,19 @@ export const Board = ({
 
       <div className={classes.tray}>
         <div className={classes.trayHead}>
-          <b>Snapshot storage ({storage.length})</b>
+          <b>Snapshot storage ({storage.length + afStorage.length})</b>
           <Typography variant="caption" color="textSecondary">
             suspended and queued agents use no compute; their complete state is saved here
           </Typography>
         </div>
-        {storage.length ? <div className={classes.trayGrid}>{storage.map(card)}</div> : <span className={classes.empty}>No suspended agents</span>}
+        {storage.length + afStorage.length ? (
+          <div className={classes.trayGrid}>
+            {afStorage.map(afCard)}
+            {storage.map(card)}
+          </div>
+        ) : (
+          <span className={classes.empty}>No suspended agents</span>
+        )}
       </div>
 
       <div className={classes.tray}>

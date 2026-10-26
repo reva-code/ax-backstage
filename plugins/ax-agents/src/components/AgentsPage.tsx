@@ -1,7 +1,7 @@
 import { Box, Button, Grid, Typography, makeStyles } from '@material-ui/core';
 import { InfoCard, Progress, WarningPanel } from '@backstage/core-components';
 import { configApiRef, useApi } from '@backstage/frontend-plugin-api';
-import { useAgentActions, useClusterState, isAsleepWaiting, isFinished, waitKind, mb, fmtDuration } from '../api';
+import { useAgentActions, useClusterState, isAsleepWaiting, isFinished, waitKind, mb, fmtDuration, awakeAfActors, afStatus } from '../api';
 import { AuditList, ResultsTable } from './shared';
 import { Board } from './Board';
 
@@ -50,9 +50,15 @@ export const AgentsPage = () => {
   const nodes = state.nodes.map(n => n.name);
   const u = state.usage;
 
+  // Agent Factory agents count while their sandbox is awake (working or just finishing).
+  const af = awakeAfActors(state);
+  const afWorking = af.filter(a => afStatus(a).working).length;
   const kpis = [
-    { value: agents.length, label: 'agents' },
-    { value: working, label: `working now${queued ? ` · ${queued} queued` : ''}` },
+    { value: agents.length + af.length, label: `agents${af.length ? ` · ${af.length} Agent Factory` : ''}` },
+    {
+      value: working + afWorking,
+      label: `working now${queued ? ` · ${queued} queued` : ''}${afWorking ? ` · ${afWorking} Agent Factory` : ''}`,
+    },
     {
       value: asleep.length,
       label: `asleep, waiting${byWait.length ? ` · ${byWait.map(([n, w]) => `${n} ${w}`).join(' · ')}` : ''} · no CPU or RAM`,
@@ -95,6 +101,34 @@ export const AgentsPage = () => {
             </InfoCard>
           </Grid>
         ))}
+
+        {af.length > 0 && (
+          <Grid item xs={12}>
+            <InfoCard
+              title="Agent Factory agents"
+              subheader={`${af.length} awake · ${afWorking} working · ${af.length - afWorking} idle (going back to sleep) · each in its own AX sandbox`}
+              deepLink={state.agentFactory?.appUrl ? { title: 'Open Agent Factory', link: state.agentFactory.appUrl } : undefined}
+            >
+              <Box display="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+                {af.map(a => {
+                  const st = afStatus(a);
+                  return (
+                    <Box key={a.actor} border={1} borderColor="divider" borderRadius={8} p={1.5}>
+                      <Typography variant="subtitle2">{a.role === 'super_agent' ? 'Super Agent' : a.label}</Typography>
+                      <Typography variant="caption" style={{ fontWeight: 700, color: st.working ? '#1a7f37' : '#0969da' }}>
+                        {st.label}
+                      </Typography>
+                      <Typography variant="body2" color={st.working ? 'textPrimary' : 'textSecondary'}>{st.doing}</Typography>
+                      <Typography variant="caption" color="textSecondary" style={{ fontFamily: 'ui-monospace, Menlo, monospace' }}>
+                        {[a.actor, a.node].filter(Boolean).join(' · ')}
+                      </Typography>
+                    </Box>
+                  );
+                })}
+              </Box>
+            </InfoCard>
+          </Grid>
+        )}
 
         <Grid item xs={12}>
           <InfoCard

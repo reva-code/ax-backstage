@@ -23,7 +23,7 @@ import {
   StatusWarning,
   WarningPanel,
 } from '@backstage/core-components';
-import { AfTask, STATUS_LABEL, agentCatalogPath, useTask, useTaskActions } from '../api';
+import { AfTask, STATUS_LABEL, agentCatalogPath, sandboxLabel, useSandboxes, useTask, useTaskActions } from '../api';
 
 const useStyles = makeStyles(theme => ({
   output: {
@@ -68,6 +68,8 @@ export const TaskDetail = ({ taskId, uiUrl, onChanged }: { taskId: string; uiUrl
     refresh();
     onChanged?.();
   });
+  const running = !!task && ['pending', 'analyzing', 'matching', 'planning', 'running'].includes(task.status);
+  const sandboxes = useSandboxes(running);
   if (!task && !error) return <Progress />;
   if (!task) return <WarningPanel severity="error" title="Could not load the task" message={error?.message} />;
   const t: AfTask = task;
@@ -182,6 +184,7 @@ export const TaskDetail = ({ taskId, uiUrl, onChanged }: { taskId: string; uiUrl
                 <TableCell>Agent</TableCell>
                 <TableCell>Instruction</TableCell>
                 <TableCell>After</TableCell>
+                {active && <TableCell>Sandbox (live)</TableCell>}
                 <TableCell>Status</TableCell>
               </TableRow>
             </TableHead>
@@ -194,6 +197,7 @@ export const TaskDetail = ({ taskId, uiUrl, onChanged }: { taskId: string; uiUrl
                   </TableCell>
                   <TableCell style={{ maxWidth: 420 }}>{s.instruction}</TableCell>
                   <TableCell>{(s.depends_on ?? []).join(', ') || '–'}</TableCell>
+                  {active && <TableCell style={{ whiteSpace: 'nowrap' }}>{sandboxLabel(sandboxes[s.agent_id])}</TableCell>}
                   <TableCell style={{ whiteSpace: 'nowrap' }}>{s.status ? <TaskStatus status={s.status} /> : 'planned'}</TableCell>
                 </TableRow>
               ))}
@@ -202,6 +206,12 @@ export const TaskDetail = ({ taskId, uiUrl, onChanged }: { taskId: string; uiUrl
         </Box>
       )}
 
+      {active && sandboxes.super_agent && (
+        <Typography variant="body2" color="textSecondary" gutterBottom>
+          Super Agent sandbox: {sandboxLabel(sandboxes.super_agent)} · every agent runs in its own AX sandbox and goes back to
+          sleep as soon as its part is done
+        </Typography>
+      )}
       {active && !t.output && (
         <Box mb={2}>
           <Typography variant="body2" color="textSecondary">
