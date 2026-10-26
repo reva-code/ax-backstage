@@ -13,6 +13,9 @@ export class AgentFactoryClient {
   getTask(id: string): Promise<any> {
     return this.call('GET', `/api/tasks/${id}`);
   }
+  getTrace(id: string): Promise<{ enabled: boolean; url: string | null }> {
+    return this.call('GET', `/api/tasks/${id}/trace`);
+  }
   createTask(requirement: string, requireApproval: boolean): Promise<any> {
     return this.call('POST', '/api/tasks', { requirement, require_approval: requireApproval });
   }

@@ -99,6 +99,13 @@ export async function createRouter({
     res.json(await client.getTask(req.params.id));
   });
 
+  // Where the task's Langfuse trace is (if Agent Factory has tracing on).
+  router.get('/tasks/:id/trace', async (req, res) => {
+    await httpAuth.credentials(req, { allow: ['user'] });
+    if (!TASK_ID.test(req.params.id)) throw new InputError('invalid task id');
+    res.json(await client.getTrace(req.params.id));
+  });
+
   // Ask the Super Agent. Used by the page and by the af:run-task scaffolder
   // action (which calls on behalf of the user who ran the template).
   router.post('/tasks', async (req, res) => {

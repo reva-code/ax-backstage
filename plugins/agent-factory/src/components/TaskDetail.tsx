@@ -23,7 +23,7 @@ import {
   StatusWarning,
   WarningPanel,
 } from '@backstage/core-components';
-import { AfTask, STATUS_LABEL, agentCatalogPath, sandboxLabel, useSandboxes, useTask, useTaskActions } from '../api';
+import { AfTask, STATUS_LABEL, agentCatalogPath, sandboxLabel, useSandboxes, useTask, useTaskActions, useTraceUrl } from '../api';
 
 const useStyles = makeStyles(theme => ({
   output: {
@@ -70,6 +70,7 @@ export const TaskDetail = ({ taskId, uiUrl, onChanged }: { taskId: string; uiUrl
   });
   const running = !!task && ['pending', 'analyzing', 'matching', 'planning', 'running'].includes(task.status);
   const sandboxes = useSandboxes(running);
+  const trace = useTraceUrl(taskId);
   if (!task && !error) return <Progress />;
   if (!task) return <WarningPanel severity="error" title="Could not load the task" message={error?.message} />;
   const t: AfTask = task;
@@ -88,6 +89,7 @@ export const TaskDetail = ({ taskId, uiUrl, onChanged }: { taskId: string; uiUrl
             {t.tokens_in + t.tokens_out} tokens · ${t.cost_usd.toFixed(3)} equivalent
           </span>
           <Link to={`${uiUrl}/tasks/${t.id}`}>Open live view in Agent Factory ↗</Link>
+          {trace && <Link to={trace}>Open trace in Langfuse ↗</Link>}
         </Box>
       }
     >

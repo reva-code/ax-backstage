@@ -162,6 +162,23 @@ export function useSandboxes(enabled: boolean) {
   return sandboxes;
 }
 
+/** The task's Langfuse trace URL, or null when Agent Factory has no tracing configured. */
+export function useTraceUrl(taskId: string) {
+  const { fetch } = useApi(fetchApiRef);
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`${BASE}/tasks/${taskId}/trace`)
+      .then(json)
+      .then(r => alive && setUrl(r.enabled ? r.url : null))
+      .catch(() => alive && setUrl(null));
+    return () => {
+      alive = false;
+    };
+  }, [fetch, taskId]);
+  return url;
+}
+
 /** Short label for a sandbox: what it is doing and where. */
 export function sandboxLabel(b?: AfSandbox): string {
   if (!b || !b.state) return '–';

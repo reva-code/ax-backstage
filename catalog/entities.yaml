@@ -375,6 +375,7 @@ spec:
   owner: group:default/platform-team
   system: system:default/agent-factory
   providesApis: ["api:default/agent-factory-api"]
+  dependsOn: ["component:default/langfuse"]
 ---
 apiVersion: backstage.io/v1alpha1
 kind: API
@@ -398,3 +399,19 @@ spec:
       /api/tasks/{id}/reject: { post: { summary: Reject the plan, parameters: [{ name: id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: OK } } } }
       /api/agents: { get: { summary: Agent registry, responses: { '200': { description: OK } } } }
       /api/skills: { get: { summary: Skill catalogue, responses: { '200': { description: OK } } } }
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: langfuse
+  title: Langfuse (observability)
+  description: "Self-hosted Langfuse: one trace per Agent Factory task with guards, analysis, reuse/create decisions, plan, each agent's step and tool calls, and every model call with full prompts, tokens and cost."
+  links:
+    - url: http://localhost:3100
+      title: Langfuse UI
+  tags: [observability, tracing, llm]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/agent-factory
