@@ -213,6 +213,11 @@ catalog:
         - allow: [Component, System, Group, Domain, Resource, API]
 
     # "Ask the Agent Factory" template (uses the custom agent-factory:run-task action)
+    # subscription-engine services, generated from the change-intelligence graph
+    - type: file
+      target: ../../catalog/subscription-engine.yaml
+      rules:
+        - allow: [System, Component, API, Group]
     - type: file
       target: ../../catalog/templates/ask-agent-factory/template.yaml
       rules:
@@ -249,6 +254,10 @@ mcpActions:
 
 # AI Agents plugins. The backend calls the AX Agent Control server's existing API;
 # the page links to its live dashboard.
+changeIntel:
+  serviceUrl: http://localhost:8790
+  # serviceToken: ${CI_SERVICE_TOKEN}
+
 axAgents:
   serverUrl: http://localhost:8787
   dashboardUrl: http://localhost:8787

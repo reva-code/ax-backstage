@@ -48,6 +48,7 @@
     "@internal/backstage-plugin-agent-factory-backend": "workspace:^",
     "@internal/backstage-plugin-ax-agents-backend": "workspace:^",
     "@internal/backstage-plugin-catalog-backend-module-agent-factory": "workspace:^",
+    "@internal/backstage-plugin-change-intel-backend": "workspace:^",
     "@internal/backstage-plugin-scaffolder-backend-module-agent-factory": "workspace:^",
     "@internal/backstage-plugin-scaffolder-backend-module-ax": "workspace:^",
     "app": "link:../app",

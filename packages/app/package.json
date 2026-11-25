@@ -42,6 +42,7 @@
     "@backstage/ui": "^0.18.0",
     "@internal/backstage-plugin-agent-factory": "workspace:^",
     "@internal/backstage-plugin-ax-agents": "workspace:^",
+    "@internal/backstage-plugin-change-intel": "workspace:^",
     "@material-ui/core": "^4.12.2",
     "@material-ui/icons": "^4.9.1",
     "react": "^18.0.2",

@@ -1,0 +1,186 @@
+import { AuditorService, BackstageCredentials, HttpAuthService, LoggerService } from '@backstage/backend-plugin-api';
+import { InputError } from '@backstage/errors';
+import { z } from 'zod/v3';
+import express from 'express';
+import Router from 'express-promise-router';
+import { ChangeIntelClient } from './client';
+
+const RUN_ID = /^[a-f0-9]{6,32}$/;
+const NODE_ID = /^[\w:./#(),<>\-$ {}*@[\]]{1,400}$/;
+const MODULE = /^[a-z0-9][a-z0-9-]{0,80}$/;
+const CHANGES = ['modify', 'behavior', 'signature', 'add', 'remove', 'schema'] as const;
+
+const impactSchema = z.object({
+  seeds: z.array(z.object({ node_id: z.string().regex(NODE_ID), change: z.enum(CHANGES).default('modify') })).min(1).max(20),
+});
+const decisionSchema = z.object({
+  gate: z.enum(['analysis', 'implementation']).default('analysis'),
+  decision: z.enum(['approved', 'rejected']),
+  comment: z.string().max(2000).optional(),
+  postToTicket: z.boolean().default(false),
+});
+const baselineSchema = z.object({ modules: z.array(z.string().regex(MODULE)).min(1).max(12) });
+const indexSchema = z.object({ forceFull: z.boolean().default(false) });
+
+export function userOf(credentials: BackstageCredentials): string {
+  const p = credentials.principal as any;
+  return p.userEntityRef ?? p.subject ?? 'unknown';
+}
+
+function q(params: Record<string, unknown>): string {
+  const s = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') s.set(k, String(v));
+  const out = s.toString();
+  return out ? `?${out}` : '';
+}
+
+export async function createRouter({
+  httpAuth,
+  logger,
+  auditor,
+  client,
+}: {
+  httpAuth: HttpAuthService;
+  logger: LoggerService;
+  auditor: AuditorService;
+  client: ChangeIntelClient;
+}): Promise<express.Router> {
+  const router = Router();
+  router.use(express.json({ limit: '256kb' }));
+
+  const user = async (req: express.Request) => userOf(await httpAuth.credentials(req, { allow: ['user'] }));
+
+  async function audited<T>(req: express.Request, eventId: string, target: string, fn: (actor: string) => Promise<T>, meta = {}) {
+    const actor = await user(req);
+    const event = await auditor.createEvent({ eventId, request: req, severityLevel: 'medium', meta: { target, ...meta } });
+    try {
+      const out = await fn(actor);
+      await event.success();
+      logger.info(`${actor} ${eventId} ${target} ok`);
+      return out;
+    } catch (e) {
+      await event.fail({ error: e as Error });
+      logger.warn(`${actor} ${eventId} ${target} failed: ${(e as Error).message}`);
+      throw e;
+    }
+  }
+
+  const param = (v: string, re: RegExp, name: string) => {
+    if (!re.test(v)) throw new InputError(`invalid ${name}`);
+    return encodeURIComponent(v);
+  };
+
+  router.get('/health', async (_req, res) => {
+    try {
+      res.json({ status: 'ok', service: await client.call('GET', '/health') });
+    } catch (e) {
+      res.json({ status: 'degraded', error: (e as Error).message });
+    }
+  });
+
+  // ── reads ───────────────────────────────────────────────────────────
+  router.get('/repo', async (req, res) => { await user(req); res.json(await client.call('GET', '/repo')); });
+  router.get('/graph/search', async (req, res) => {
+    await user(req);
+    const qs = String(req.query.q ?? '').slice(0, 200);
+    if (!qs) throw new InputError('q is required');
+    res.json(await client.call('GET', `/graph/search${q({ q: qs, kinds: req.query.kinds, limit: req.query.limit })}`));
+  });
+  router.get('/graph/node', async (req, res) => {
+    await user(req);
+    const id = String(req.query.id ?? '');
+    if (!NODE_ID.test(id)) throw new InputError('invalid node id');
+    res.json(await client.call('GET', `/graph/node${q({ id })}`));
+  });
+  router.get('/graph/neighborhood', async (req, res) => {
+    await user(req);
+    const id = String(req.query.id ?? '');
+    if (!NODE_ID.test(id)) throw new InputError('invalid node id');
+    res.json(await client.call('GET', `/graph/neighborhood${q({ id })}`));
+  });
+  router.get('/tickets', async (req, res) => { await user(req); res.json(await client.call('GET', '/tickets')); });
+  router.get('/tickets/:id', async (req, res) => {
+    await user(req);
+    res.json(await client.call('GET', `/tickets/${param(req.params.id, /^\d{1,9}$/, 'ticket id')}`));
+  });
+  router.get('/runs', async (req, res) => { await user(req); res.json(await client.call('GET', '/runs')); });
+  router.get('/runs/:id', async (req, res) => {
+    await user(req);
+    res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}`));
+  });
+  router.get('/runs/:id/graph', async (req, res) => {
+    await user(req);
+    res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/graph`));
+  });
+  router.get('/runs/:id/events', async (req, res) => {
+    await user(req);
+    const after = Number(req.query.after ?? 0) || 0;
+    res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/events${q({ after })}`));
+  });
+  router.get('/tests/baselines', async (req, res) => { await user(req); res.json(await client.call('GET', '/tests/baselines')); });
+
+  // ── queries & actions ───────────────────────────────────────────────
+  router.post('/impact', async (req, res) => {
+    await user(req);
+    const parsed = impactSchema.safeParse(req.body);
+    if (!parsed.success) throw new InputError(parsed.error.toString());
+    res.json(await client.call('POST', '/impact', parsed.data));
+  });
+  router.post('/tickets/:id/runs', async (req, res) => {
+    const id = param(req.params.id, /^\d{1,9}$/, 'ticket id');
+    const fresh = req.body?.fresh === true;
+    res.status(202).json(await audited(req, 'change-intel-analyze', `work item ${id}`,
+      () => client.call('POST', `/tickets/${id}/runs${fresh ? '?fresh=true' : ''}`), { fresh }));
+  });
+  router.post('/runs/:id/decision', async (req, res) => {
+    const id = param(req.params.id, RUN_ID, 'run id');
+    const parsed = decisionSchema.safeParse(req.body);
+    if (!parsed.success) throw new InputError(parsed.error.toString());
+    const { gate, decision, comment, postToTicket } = parsed.data;
+    res.json(
+      await audited(
+        req,
+        'change-intel-decision',
+        `run ${id} ${gate}`,
+        actor => client.call('POST', `/runs/${id}/decision`, { gate, decision, comment, actor, post_to_ticket: postToTicket }),
+        { decision, postToTicket },
+      ),
+    );
+  });
+  // Phase 2: start implementing an approved plan. Attributed to the signed-in user.
+  router.post('/runs/:id/implement', async (req, res) => {
+    const id = param(req.params.id, RUN_ID, 'run id');
+    res.status(202).json(await audited(req, 'change-intel-implement', `run ${id}`,
+      actor => client.call('POST', `/runs/${id}/implement`, { actor })));
+  });
+
+  const continueSchema = z.object({ instructions: z.string().trim().min(1).max(2000) });
+  router.post('/runs/:id/continue', async (req, res) => {
+    const id = param(req.params.id, RUN_ID, 'run id');
+    const parsed = continueSchema.safeParse(req.body);
+    if (!parsed.success) throw new InputError(parsed.error.toString());
+    res.status(202).json(await audited(req, 'change-intel-follow-up', `run ${id}`,
+      actor => client.call('POST', `/runs/${id}/continue`, { actor, instructions: parsed.data.instructions })));
+  });
+
+  router.post('/runs/:id/pull-request', async (req, res) => {
+    const id = param(req.params.id, RUN_ID, 'run id');
+    res.status(201).json(await audited(req, 'change-intel-pull-request', `run ${id}`,
+      actor => client.call('POST', `/runs/${id}/pull-request`, { actor })));
+  });
+
+  router.post('/index', async (req, res) => {
+    const parsed = indexSchema.safeParse(req.body ?? {});
+    if (!parsed.success) throw new InputError(parsed.error.toString());
+    res.json(await audited(req, 'change-intel-index', 'repository', () =>
+      client.call('POST', '/index', { force_full: parsed.data.forceFull, sync: true })));
+  });
+  router.post('/tests/baselines', async (req, res) => {
+    const parsed = baselineSchema.safeParse(req.body);
+    if (!parsed.success) throw new InputError(parsed.error.toString());
+    res.status(202).json(await audited(req, 'change-intel-baseline', parsed.data.modules.join(','), () =>
+      client.call('POST', '/tests/baselines', parsed.data)));
+  });
+
+  return router;
+}

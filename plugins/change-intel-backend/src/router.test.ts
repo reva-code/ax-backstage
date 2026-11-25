@@ -1,0 +1,89 @@
+import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
+import { MiddlewareFactory } from '@backstage/backend-defaults/rootHttpRouter';
+import express from 'express';
+import request from 'supertest';
+import { createRouter } from './router';
+import { ChangeIntelClient } from './client';
+
+function setup() {
+  const calls: { method: string; path: string; body?: any }[] = [];
+  const client = {
+    call: jest.fn(async (method: string, path: string, body?: any) => {
+      calls.push({ method, path, body });
+      return { ok: true, path };
+    }),
+  } as unknown as ChangeIntelClient;
+  return { calls, client };
+}
+
+async function app(client: ChangeIntelClient) {
+  const router = await createRouter({
+    httpAuth: mockServices.httpAuth({ defaultCredentials: mockCredentials.user('user:default/reviewer') }),
+    logger: mockServices.logger.mock(),
+    auditor: mockServices.auditor.mock(),
+    client,
+  });
+  const a = express().use(router);
+  a.use(MiddlewareFactory.create({ config: mockServices.rootConfig(), logger: mockServices.logger.mock() }).error());
+  return a;
+}
+
+describe('change-intel router', () => {
+  it('attributes approval decisions to the signed-in user, not the request body', async () => {
+    const { calls, client } = setup();
+    const res = await request(await app(client))
+      .post('/runs/abc123def0/decision')
+      .send({ decision: 'approved', actor: 'user:default/someone-else', postToTicket: true });
+    expect(res.status).toBe(200);
+    expect(calls[0]).toEqual({
+      method: 'POST',
+      path: '/runs/abc123def0/decision',
+      body: { gate: 'analysis', decision: 'approved', comment: undefined, actor: 'user:default/reviewer', post_to_ticket: true },
+    });
+  });
+
+  it('starts implementation as the signed-in user', async () => {
+    const { calls, client } = setup();
+    await request(await app(client)).post('/runs/abc123def0/implement').send({ actor: 'user:default/mallory' }).expect(202);
+    expect(calls[0]).toEqual({ method: 'POST', path: '/runs/abc123def0/implement', body: { actor: 'user:default/reviewer' } });
+  });
+
+  it('rejects invalid input before calling the service', async () => {
+    const { calls, client } = setup();
+    const a = await app(client);
+    expect((await request(a).post('/runs/abc123def0/decision').send({ decision: 'maybe' })).status).toBe(400);
+    expect((await request(a).get('/runs/../../etc')).status).toBe(404);
+    expect((await request(a).get('/runs/NOT-HEX/graph')).status).toBe(400);
+    expect((await request(a).post('/tickets/12x/runs')).status).toBe(400);
+    expect((await request(a).post('/impact').send({ seeds: [{ node_id: 'x', change: 'explode' }] })).status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('passes validated queries through', async () => {
+    const { calls, client } = setup();
+    const a = await app(client);
+    await request(a).get('/graph/node').query({ id: 'method:inv/x.A#b(String,List)' }).expect(200);
+    await request(a).post('/tickets/42/runs').expect(202);
+    await request(a).post('/tickets/42/runs').send({ fresh: true }).expect(202);
+    await request(a).post('/tests/baselines').send({ modules: ['product-inventory-service'] }).expect(202);
+    expect(calls.map(c => c.path)).toEqual([
+      '/graph/node?id=method%3Ainv%2Fx.A%23b%28String%2CList%29',
+      '/tickets/42/runs',
+      '/tickets/42/runs?fresh=true',
+      '/tests/baselines',
+    ]);
+  });
+
+  it('requires a user for reads', async () => {
+    const { client } = setup();
+    const router = await createRouter({
+      httpAuth: mockServices.httpAuth({ defaultCredentials: mockCredentials.none() }),
+      logger: mockServices.logger.mock(),
+      auditor: mockServices.auditor.mock(),
+      client,
+    });
+    const a = express().use(router);
+    a.use(MiddlewareFactory.create({ config: mockServices.rootConfig(), logger: mockServices.logger.mock() }).error());
+    expect((await request(a).get('/repo')).status).toBe(401);
+  });
+});
