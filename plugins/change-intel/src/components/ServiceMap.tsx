@@ -6,12 +6,13 @@ import cytoscape, { Core } from 'cytoscape';
 import { RepoOverview, VizNode } from '../api';
 import { usePalette } from './ImpactGraph';
 import { NodeDetails } from './NodeDetails';
+import { Expandable } from './Fullscreen';
 import { useStyles } from './shared';
 
 export const TEAM_COLORS: Record<string, string> = { Atlas: '#0969da', Nova: '#8250df', Apex: '#bf3989' };
 
 /** Service-level map of the repository: services grouped by team, Maven dependencies, HTTP calls, broken calls. */
-export function ServiceMap({ repo, height = 620 }: { repo: RepoOverview; height?: number }) {
+export function ServiceMap({ repo, height: normalHeight = 620, title }: { repo: RepoOverview; height?: number; title?: string }) {
   const c = useStyles();
   const p = usePalette();
   const ref = useRef<HTMLDivElement>(null);
@@ -119,7 +120,11 @@ export function ServiceMap({ repo, height = 620 }: { repo: RepoOverview; height?
   }, [elements, dir, p]);
 
   return (
+    <Expandable normalHeight={normalHeight} reserved={140} cyRef={cyRef}>{(expanded, height, toggle) => (
     <Box>
+      {title && <Box px={1.5} pt={1.5} display="flex" justifyContent="space-between" alignItems="center">
+        <Typography variant={expanded ? 'h6' : 'overline'}>{title}</Typography>{toggle}
+      </Box>}
       <Box px={1.5} pb={1} className={c.row} justifyContent="space-between">
         <Box className={c.row}>
           {Object.entries(TEAM_COLORS).map(([t, col]) => <Chip key={t} size="small" variant="outlined" label={`Team ${t}`} style={{ borderColor: col, color: col }} />)}
@@ -138,6 +143,7 @@ export function ServiceMap({ repo, height = 620 }: { repo: RepoOverview; height?
             <ToggleButton value="TB">Top → down</ToggleButton>
           </ToggleButtonGroup>
           <Tooltip title="Fit"><IconButton size="small" onClick={() => cyRef.current?.fit(undefined, 30)}><ZoomOutMapIcon /></IconButton></Tooltip>
+          {!title && toggle}
         </Box>
       </Box>
       <div ref={ref} style={{ height, width: '100%' }} data-testid="service-map" />
@@ -148,5 +154,6 @@ export function ServiceMap({ repo, height = 620 }: { repo: RepoOverview; height?
         {selected && <NodeDetails node={selected} />}
       </Drawer>
     </Box>
+    )}</Expandable>
   );
 }

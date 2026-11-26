@@ -13,6 +13,7 @@ import { Run, RunEvent, VizGraph, VizNode, fmtTime, useAction, useCiFetch, useRe
 import { DEFAULT_FILTERS, GraphFilters, ImpactGraph, STAGE_SEQUENCE } from './ImpactGraph';
 import { NodeDetails } from './NodeDetails';
 import { ImplementationPanel } from './ImplementationPanel';
+import { Expandable } from './Fullscreen';
 import { FileLink, LevelChip, StateChip, Tile, Warn, blobUrl, nodeName, useStyles } from './shared';
 
 const PRIORITY_COLORS: Record<string, string> = { P1: '#cf222e', P2: '#bf8700', P3: '#8c959f' };
@@ -52,6 +53,11 @@ function revealFor(run: Run): number {
   return STAGE_SEQUENCE.indexOf(run.stage) - 1 + (run.stages[run.stage]?.status === 'done' ? 1 : 0);
 }
 
+/** The recorded events of one stage, for the replay caption (tool calls summarised, not listed). */
+function stageEvents(events: RunEvent[], stage: string): RunEvent[] {
+  return events.filter(e => e.stage === stage && e.type !== 'tool').slice(-3);
+}
+
 function eventNodes(e: RunEvent): string[] {
   const d = e.data ?? {};
   return [...(d.lit ?? []), ...(d.highlight ?? []), ...(d.seeds ?? []), ...(d.tests ?? []), ...(d.untested ?? []), ...(d.new ?? [])]
@@ -86,13 +92,17 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
   // replay: step through stages so every node appears in the order the system discovered it
   useEffect(() => {
     if (replay === null) return undefined;
-    if (replay >= STAGE_SEQUENCE.length - 1) {
-      const t = setTimeout(() => setReplay(null), 1500);
+    // only stages that really happened in this run (recorded events), so the replay never sits on empty steps
+    const happened = new Set(events.map(e => e.stage));
+    let next = replay + 1;
+    while (next < STAGE_SEQUENCE.length && !happened.has(STAGE_SEQUENCE[next])) next++;
+    if (next >= STAGE_SEQUENCE.length) {
+      const t = setTimeout(() => setReplay(null), 2500);
       return () => clearTimeout(t);
     }
-    const t = setTimeout(() => setReplay(replay + 1), replay < 2 ? 700 : 1900);
+    const t = setTimeout(() => setReplay(next), replay < 2 ? 900 : 2400);
     return () => clearTimeout(t);
-  }, [replay]);
+  }, [replay, events]);
 
   const merged = useMemo<VizGraph | null>(() => {
     if (!graph) return null;
@@ -178,9 +188,10 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
 
       <Grid container spacing={2} className={c.section}>
         <Grid item xs={12} lg={9}>
-          <Paper variant="outlined">
+          <Expandable normalHeight={620} reserved={150} cyRef={cyRef}>{(expanded, height, toggle) => (<>
             <Box p={1} className={c.row} justifyContent="space-between">
               <Box className={c.row}>
+                {expanded && <Typography variant="h6" style={{ marginRight: 8 }}>#{run.ticket_id} {run.title}</Typography>}
                 <TextField size="small" variant="outlined" placeholder="Search nodes" value={search} onChange={e => setSearch(e.target.value)} style={{ width: 200 }} />
                 <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, v) => v && setMode(v)}>
                   <ToggleButton value="before">Before</ToggleButton>
@@ -198,13 +209,26 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
                   <IconButton size="small" disabled={!graph || run.state === 'running'} onClick={() => setReplay(0)}><ReplayIcon /></IconButton>
                 </span></Tooltip>
                 <Tooltip title="Fit"><IconButton size="small" onClick={() => cyRef.current?.fit(undefined, 30)}><ZoomOutMapIcon /></IconButton></Tooltip>
+                {toggle}
               </Box>
             </Box>
-            {merged ? (
-              <ImpactGraph graph={merged} reveal={reveal} mode={mode} filters={filters} search={search} onSelect={setSelected} cyRef={cyRef} />
-            ) : <Box height={620}><Progress /></Box>}
+            <Box position="relative">
+              {merged ? (
+                <ImpactGraph graph={merged} reveal={reveal} mode={mode} filters={filters} search={search} onSelect={setSelected}
+                  cyRef={cyRef} height={height} />
+              ) : <Box height={height}><Progress /></Box>}
+              {expanded && replayCaption && (
+                <Paper elevation={3} style={{ position: 'absolute', top: 16, left: 16, maxWidth: 560, padding: '12px 16px', opacity: 0.95 }}>
+                  <Typography variant="overline" color="primary">{replay !== null ? `Replay · step ${replay + 1} of ${STAGE_SEQUENCE.length}` : 'Live'}</Typography>
+                  <Typography variant="h6">{replayCaption}</Typography>
+                  {stageEvents(events, replay !== null ? STAGE_SEQUENCE[replay] : run.stage).map(e => (
+                    <Typography key={e.id} variant="body2" style={{ marginTop: 4 }}>{e.message}</Typography>
+                  ))}
+                </Paper>
+              )}
+            </Box>
             <Legend />
-          </Paper>
+          </>)}</Expandable>
         </Grid>
         <Grid item xs={12} lg={3}>
           <Paper variant="outlined" style={{ maxHeight: 712, overflow: 'auto' }}>

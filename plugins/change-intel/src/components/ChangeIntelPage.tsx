@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Box, Button, Chip, Drawer, Grid, Link, MenuItem, Paper, Select, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs,
@@ -12,6 +12,8 @@ import { DEFAULT_FILTERS, ImpactGraph, STAGE_SEQUENCE } from './ImpactGraph';
 import { NodeDetails } from './NodeDetails';
 import { RunView } from './RunView';
 import { ServiceMap } from './ServiceMap';
+import { Expandable } from './Fullscreen';
+import type { Core } from 'cytoscape';
 import { CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
 
 export function ChangeIntelPage() {
@@ -86,10 +88,9 @@ function Overview({ repo, onReindexed }: { repo: RepoOverview; onReindexed: () =
         </Paper>
       )}
 
-      <Paper variant="outlined" className={c.section}>
-        <Box px={1.5} pt={1.5}><Typography variant="overline">Architecture: services by team, HTTP calls, Maven dependencies</Typography></Box>
-        <ServiceMap repo={repo} />
-      </Paper>
+      <Box className={c.section}>
+        <ServiceMap repo={repo} title="Architecture: services by team, HTTP calls, Maven dependencies" />
+      </Box>
 
       <Grid container spacing={2} className={c.section}>
         <Grid item xs={12}>
@@ -203,6 +204,7 @@ function Explore() {
     } catch (e) { setErr((e as Error).message); }
   };
   const filters = useMemo(() => ({ ...DEFAULT_FILTERS }), []);
+  const exploreCy = useRef<Core | null>(null);
   return (
     <Grid container spacing={2}>
       <Grid item xs={12} md={3}>
@@ -236,9 +238,15 @@ function Explore() {
               <Grid item xs={3}><Tile label="Tests to run" value={res.impact.counts.tests_to_update + res.impact.counts.tests_to_rerun} /></Grid>
               <Grid item xs={3}><Tile label="Missing tests" value={res.impact.counts.missing_tests} color={res.impact.counts.missing_tests ? '#cf222e' : undefined} /></Grid>
             </Grid>
-            <Paper variant="outlined" className={c.section}>
-              <ImpactGraph graph={res.graph} reveal={STAGE_SEQUENCE.length} mode="after" filters={filters} search="" onSelect={setSelected} height={460} />
-            </Paper>
+            <Box className={c.section}>
+              <Expandable normalHeight={460} reserved={70} cyRef={exploreCy}>{(expanded, height, toggle) => (<>
+                <Box px={1.5} pt={1} display="flex" justifyContent="space-between" alignItems="center">
+                  <Typography variant={expanded ? 'h6' : 'overline'}>Impact of changing {q}</Typography>{toggle}
+                </Box>
+                <ImpactGraph graph={res.graph} reveal={STAGE_SEQUENCE.length} mode="after" filters={filters} search=""
+                  onSelect={setSelected} height={height} cyRef={exploreCy} />
+              </>)}</Expandable>
+            </Box>
             <Paper variant="outlined" className={c.section} style={{ padding: 12 }}>
               {res.impact.components.slice(0, 30).map(x => (
                 <Box key={x.id} mb={0.75}>
