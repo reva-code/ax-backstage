@@ -15,6 +15,7 @@ function CountsRow({ label, c, blocking }: { label: string; c?: TestCounts; bloc
       <TableCell align="right" style={{ color: c.new_test ? '#cf222e' : undefined }}>{c.new_test}</TableCell>
       <TableCell align="right" style={{ color: c.changed ? '#bf8700' : undefined }}>{c.changed}</TableCell>
       <TableCell align="right">{c.preexisting}</TableCell>
+      <TableCell align="right" style={{ color: c.inherited ? '#bf8700' : undefined }}>{c.inherited ?? 0}</TableCell>
       <TableCell align="right" style={{ color: c.fixed ? '#1f883d' : undefined }}>{c.fixed}</TableCell>
       <TableCell align="right">{c.environment}</TableCell>
       <TableCell align="right" style={{ fontWeight: 600, color: blocking ? '#cf222e' : '#1f883d' }}>{blocking ?? 0}</TableCell>
@@ -79,10 +80,16 @@ export function ImplementationPanel({ run, repoUrl, onDone }: { run: Run; repoUr
           <TextField fullWidth multiline minRows={2} variant="outlined" style={{ marginTop: 8 }} value={instructions}
             placeholder="e.g. Finish step 8 (ProductMapper resumeDate). Point the communication client at port 8088."
             onChange={e => setInstructions(e.target.value)} />
-          <Button size="small" variant="outlined" style={{ marginTop: 8 }} disabled={busy || !instructions.trim()}
-            onClick={async () => { if (await act(`/runs/${run.id}/continue`, { instructions }, 'Follow-up started')) { setInstructions(''); onDone(); } }}>
-            Send to agent
-          </Button>
+          <Box className={c.row} mt={1}>
+            <Button size="small" variant="outlined" disabled={busy || !instructions.trim()}
+              onClick={async () => { if (await act(`/runs/${run.id}/continue`, { instructions }, 'Follow-up started')) { setInstructions(''); onDone(); } }}>
+              Send to agent
+            </Button>
+            <Button size="small" disabled={busy}
+              onClick={async () => { if (await act(`/runs/${run.id}/recheck`, {}, 'Checks re-run')) onDone(); }}>
+              Re-run checks (no AI)
+            </Button>
+          </Box>
         </Paper>
       )}
 
@@ -92,7 +99,8 @@ export function ImplementationPanel({ run, repoUrl, onDone }: { run: Run; repoUr
           <Table size="small">
             <TableHead><TableRow>
               <TableCell /><TableCell align="right">passed</TableCell><TableCell align="right">regression</TableCell><TableCell align="right">new test failing</TableCell>
-              <TableCell align="right">changed</TableCell><TableCell align="right">pre-existing</TableCell><TableCell align="right">fixed</TableCell>
+              <TableCell align="right">changed</TableCell><TableCell align="right">pre-existing</TableCell>
+              <TableCell align="right">inherited</TableCell><TableCell align="right">fixed</TableCell>
               <TableCell align="right">environment</TableCell><TableCell align="right">blocking</TableCell>
             </TableRow></TableHead>
             <TableBody>
@@ -100,16 +108,19 @@ export function ImplementationPanel({ run, repoUrl, onDone }: { run: Run; repoUr
                 <TableRow>
                   <TableCell>Baseline ({im.baseline?.commit.slice(0, 8)})</TableCell>
                   <TableCell align="right">{base.passed}</TableCell><TableCell align="right">—</TableCell><TableCell align="right">—</TableCell>
-                  <TableCell align="right">—</TableCell><TableCell align="right">{base.failed + base.errors}</TableCell><TableCell align="right">—</TableCell>
+                  <TableCell align="right">—</TableCell><TableCell align="right">{base.failed + base.errors}</TableCell><TableCell align="right">—</TableCell><TableCell align="right">—</TableCell>
                   <TableCell align="right">{base.environment ?? 0}</TableCell><TableCell align="right">—</TableCell>
                 </TableRow>
               )}
               {rounds.map((r, i) => r.compile ? <CountsRow key={i} label={r.label} c={r.counts} blocking={r.blocking} /> : (
-                <TableRow key={i}><TableCell>{r.label}</TableCell><TableCell colSpan={8} style={{ color: '#cf222e' }}>compile failed: {r.compile_errors?.[0] ?? ''}</TableCell></TableRow>
+                <TableRow key={i}><TableCell>{r.label}</TableCell><TableCell colSpan={9} style={{ color: '#cf222e' }}>compile failed: {r.compile_errors?.[0] ?? ''}</TableCell></TableRow>
               ))}
             </TableBody>
           </Table>
-          <Typography variant="caption" className={c.muted}>Pre-existing failures match the baseline by failure fingerprint and are never attributed to this change. Only regressions, failing new tests and changed failures block a pull request.</Typography>
+          <Typography variant="caption" className={c.muted}>Pre-existing failures match the baseline by failure fingerprint and are never attributed to this change. “Inherited” = a new test that fails exactly like the already-broken tests in its class (broken setup, not this change); shown, not blocking. Only regressions, other failing new tests and changed failures block a pull request.</Typography>
+          {rounds.length > 0 && (rounds[rounds.length - 1].inherited ?? []).map(f => (
+            <Warn key={f.class + f.name}>{f.class.split('.').pop()}.{f.name} inherits the broken setup of its test class: {f.message.slice(0, 140)}</Warn>
+          ))}
           {rounds.length > 0 && (rounds[rounds.length - 1].failures ?? []).length > 0 && (
             <Box mt={1}>
               {rounds[rounds.length - 1].failures!.map(f => (

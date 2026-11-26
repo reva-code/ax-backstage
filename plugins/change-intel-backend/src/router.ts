@@ -163,6 +163,12 @@ export async function createRouter({
       actor => client.call('POST', `/runs/${id}/continue`, { actor, instructions: parsed.data.instructions })));
   });
 
+  router.post('/runs/:id/recheck', async (req, res) => {
+    const id = param(req.params.id, RUN_ID, 'run id');
+    res.json(await audited(req, 'change-intel-recheck', `run ${id}`,
+      actor => client.call('POST', `/runs/${id}/recheck`, { actor })));
+  });
+
   router.post('/runs/:id/pull-request', async (req, res) => {
     const id = param(req.params.id, RUN_ID, 'run id');
     res.status(201).json(await audited(req, 'change-intel-pull-request', `run ${id}`,

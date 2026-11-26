@@ -93,7 +93,7 @@ export type Run = {
   approvals?: { gate: string; decision: string; actor: string; comment: string; ts: number }[];
 };
 
-export type TestCounts = Record<'passed' | 'fixed' | 'preexisting' | 'regression' | 'new_test' | 'changed' | 'environment' | 'skipped', number>;
+export type TestCounts = Record<'passed' | 'fixed' | 'preexisting' | 'regression' | 'new_test' | 'inherited' | 'changed' | 'environment' | 'skipped', number>;
 export type Implementation = {
   started_by?: string; branch?: string; worktree?: string; base_commit?: string; commit?: string; stopped_at?: string;
   cost_usd?: number;
@@ -102,7 +102,8 @@ export type Implementation = {
   agent?: { result: { summary: string; steps_done: number[]; steps_not_done: { n: number; why: string }[]; tests_added: string[]; notes: string[] }; meta: any };
   scope_audit?: { files: string[]; findings: { path: string; decision: 'allow' | 'flag' | 'block'; reasons: string[] }[] };
   test_rounds?: { label: string; compile: boolean; compile_errors?: string[]; targeted?: string[]; counts?: TestCounts; blocking?: number;
-    failures?: { kind: string; class: string; name: string; message: string }[]; fixed?: string[]; environment?: string[] }[];
+    failures?: { kind: string; class: string; name: string; message: string }[]; fixed?: string[]; environment?: string[];
+    inherited?: { class: string; name: string; message: string }[] }[];
   repairs?: { attempt: number; trigger: { reason: string }; result: { summary: string }; meta: any }[];
   verdict?: { ok: boolean; reason: string };
   actual?: { files: string[]; classes_added: string[]; classes_modified: string[]; endpoints_added: string[]; tests_added: string[] };
