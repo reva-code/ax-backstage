@@ -1,17 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Box, Button, Chip, Drawer, Grid, Link, MenuItem, Paper, Select, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs,
   TextField, Tooltip, Typography,
 } from '@material-ui/core';
 import { Content, Header, Page, Progress, WarningPanel } from '@backstage/core-components';
-import cytoscape from 'cytoscape';
 import {
   Impact, RepoOverview, Ticket, VizGraph, VizNode, fmtTime, useAction, useCiFetch, useResource,
 } from '../api';
-import { DEFAULT_FILTERS, ImpactGraph, STAGE_SEQUENCE, usePalette } from './ImpactGraph';
+import { DEFAULT_FILTERS, ImpactGraph, STAGE_SEQUENCE } from './ImpactGraph';
 import { NodeDetails } from './NodeDetails';
 import { RunView } from './RunView';
+import { ServiceMap } from './ServiceMap';
 import { CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
 
 export function ChangeIntelPage() {
@@ -52,41 +52,6 @@ export function ChangeIntelPage() {
 }
 
 // ── repository overview ─────────────────────────────────────────────────
-const TEAM_COLORS: Record<string, string> = { Atlas: '#0969da', Nova: '#8250df', Apex: '#bf3989' };
-
-function ServiceMap({ repo }: { repo: RepoOverview }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const p = usePalette();
-  useEffect(() => {
-    if (!ref.current) return undefined;
-    const mods = repo.modules.filter(m => m.attrs.status !== 'missing');
-    const els: cytoscape.ElementDefinition[] = mods.map(m => ({
-      data: { id: m.id, label: `${m.name}\n${m.attrs.tmf_api ?? ''}${m.attrs.port ? ` :${m.attrs.port}` : ''}`, team: m.attrs.team, status: m.attrs.status },
-    }));
-    const ids = new Set(mods.map(m => m.id));
-    repo.module_edges.filter(e => ids.has(e.src) && ids.has(e.dst)).forEach(e =>
-      els.push({ data: { id: `${e.src}|${e.dst}|${e.kind}`, source: e.src, target: e.dst, kind: e.kind } }));
-    repo.contract_warnings.forEach(w => {
-      const src = `module:${w.src.split(':')[1].split('/')[0]}`;
-      if (ids.has(src) && ids.has(w.dst)) els.push({ data: { id: `bad|${w.src}`, source: src, target: w.dst, kind: 'BROKEN', label: 'no matching endpoint' } });
-    });
-    const cy = cytoscape({
-      container: ref.current, elements: els, wheelSensitivity: 0.25,
-      layout: { name: 'dagre', rankDir: 'LR', nodeSep: 25, rankSep: 90 } as any,
-      style: [
-        { selector: 'node', style: { label: 'data(label)', 'text-wrap': 'wrap', 'font-size': 11, color: p.text, shape: 'round-rectangle', width: 'label', height: 'label', padding: '10px', 'text-valign': 'center', 'background-color': p.bg, 'border-width': 2, 'border-color': p.edge } },
-        ...Object.entries(TEAM_COLORS).map(([t, col]) => ({ selector: `node[team = "${t}"]`, style: { 'border-color': col } })),
-        { selector: 'node[status != "built"]', style: { 'border-style': 'dashed', opacity: 0.5 } },
-        { selector: 'edge', style: { 'curve-style': 'bezier', 'target-arrow-shape': 'triangle', width: 1.2, 'line-color': p.edge, 'target-arrow-color': p.edge } },
-        { selector: 'edge[kind = "CALLS_SERVICE"]', style: { width: 2.5, 'line-color': p.path, 'target-arrow-color': p.path, label: 'HTTP', 'font-size': 9, color: p.muted } },
-        { selector: 'edge[kind = "BROKEN"]', style: { 'line-style': 'dashed', 'line-color': p.high, 'target-arrow-color': p.high, label: 'data(label)', 'font-size': 9, color: p.high, 'text-rotation': 'autorotate' } },
-      ] as any,
-    });
-    return () => cy.destroy();
-  }, [repo, p]);
-  return <div ref={ref} style={{ height: 380, width: '100%' }} />;
-}
-
 function Overview({ repo, onReindexed }: { repo: RepoOverview; onReindexed: () => void }) {
   const c = useStyles();
   const { run: act, busy } = useAction();
@@ -121,14 +86,14 @@ function Overview({ repo, onReindexed }: { repo: RepoOverview; onReindexed: () =
         </Paper>
       )}
 
+      <Paper variant="outlined" className={c.section}>
+        <Box px={1.5} pt={1.5}><Typography variant="overline">Architecture: services by team, HTTP calls, Maven dependencies</Typography></Box>
+        <ServiceMap repo={repo} />
+      </Paper>
+
       <Grid container spacing={2} className={c.section}>
-        <Grid item xs={12} md={7}>
-          <Paper variant="outlined"><Box p={1.5}><Typography variant="overline">Architecture: modules, Maven dependencies, HTTP calls</Typography>
-            <Box className={c.row}>{Object.entries(TEAM_COLORS).map(([t, col]) => <Chip key={t} size="small" variant="outlined" label={`Team ${t}`} style={{ borderColor: col }} />)}<Chip size="small" variant="outlined" label="dashed: not built" /></Box>
-          </Box><ServiceMap repo={repo} /></Paper>
-        </Grid>
-        <Grid item xs={12} md={5}>
-          <Paper variant="outlined" style={{ padding: 12, height: '100%' }}>
+        <Grid item xs={12}>
+          <Paper variant="outlined" style={{ padding: 12 }}>
             <Typography variant="overline">Recent changes</Typography>
             {repo.recent_commits.slice(0, 12).map(cm => (
               <Box key={cm.id} display="flex" style={{ gap: 8 }}>
