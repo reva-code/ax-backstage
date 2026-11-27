@@ -4,13 +4,13 @@ import { MarkdownContent } from '@backstage/core-components';
 import { Run, useAction } from '../api';
 import { Warn, useStyles } from './shared';
 
-const DOC_ORDER = ['validation', 'functional-spec', 'technical-design', 'test-strategy', 'code-review', 'test-report'];
+const DOC_ORDER = ['ticket', 'validation', 'functional-spec', 'technical-design', 'test-strategy', 'code-review', 'test-report'];
 const ROLE: Record<string, string> = {
-  validation: 'Validation agent', 'functional-spec': 'Analyst', 'technical-design': 'Architect',
+  ticket: 'Azure DevOps', validation: 'Validation agent', 'functional-spec': 'Analyst', 'technical-design': 'Architect',
   'test-strategy': 'QA', 'code-review': 'Code Reviewer', 'test-report': 'Debug loop',
 };
 const STATUS_COLORS: Record<string, string> = {
-  approved: '#1f883d', rejected: '#cf222e', 'open-issues': '#cf222e', draft: '#8c959f', waiting: '#bf8700',
+  approved: '#1f883d', received: '#0969da', rejected: '#cf222e', 'open-issues': '#cf222e', draft: '#8c959f', waiting: '#bf8700',
 };
 
 export function DocStatus({ status }: { status?: string }) {
