@@ -118,6 +118,11 @@ export async function createRouter({
     res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/events${q({ after })}`));
   });
   router.get('/tests/baselines', async (req, res) => { await user(req); res.json(await client.call('GET', '/tests/baselines')); });
+  router.get('/costs', async (req, res) => { await user(req); res.json(await client.call('GET', '/costs')); });
+  router.get('/runs/:id/costs', async (req, res) => {
+    await user(req);
+    res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/costs`));
+  });
 
   // ── queries & actions ───────────────────────────────────────────────
   router.post('/impact', async (req, res) => {

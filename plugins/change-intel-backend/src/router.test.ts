@@ -65,6 +65,15 @@ describe('change-intel router', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('passes the cost routes through and validates the run id', async () => {
+    const { calls, client } = setup();
+    const a = await app(client);
+    await request(a).get('/costs').expect(200);
+    await request(a).get('/runs/abc123def0/costs').expect(200);
+    expect((await request(a).get('/runs/NOT-HEX/costs')).status).toBe(400);
+    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /costs', 'GET /runs/abc123def0/costs']);
+  });
+
   it('passes validated queries through', async () => {
     const { calls, client } = setup();
     const a = await app(client);
