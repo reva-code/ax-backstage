@@ -48,6 +48,12 @@ describe('change-intel router', () => {
     expect(calls[0]).toEqual({ method: 'POST', path: '/runs/abc123def0/implement', body: { actor: 'user:default/reviewer' } });
   });
 
+  it('sends answers as the signed-in user', async () => {
+    const { calls, client } = setup();
+    await request(await app(client)).post('/runs/abc123def0/answers').send({ answers: { Q1: 'rolling' }, actor: 'x' }).expect(202);
+    expect(calls[0]).toEqual({ method: 'POST', path: '/runs/abc123def0/answers', body: { answers: { Q1: 'rolling' }, actor: 'user:default/reviewer' } });
+  });
+
   it('rejects invalid input before calling the service', async () => {
     const { calls, client } = setup();
     const a = await app(client);

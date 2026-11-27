@@ -14,6 +14,7 @@ import { DEFAULT_FILTERS, GraphFilters, ImpactGraph, STAGE_SEQUENCE } from './Im
 import { NodeDetails } from './NodeDetails';
 import { ImplementationPanel } from './ImplementationPanel';
 import { Expandable } from './Fullscreen';
+import { DocumentsPanel, LimitPanel, QuestionsPanel } from './BmadPanels';
 import { FileLink, LevelChip, StateChip, Tile, Warn, blobUrl, nodeName, useStyles } from './shared';
 
 const PRIORITY_COLORS: Record<string, string> = { P1: '#cf222e', P2: '#bf8700', P3: '#8c959f' };
@@ -37,6 +38,7 @@ const FILTER_LABELS: [keyof GraphFilters, string][] = [
 ];
 
 function lifecycleStep(run: Run): number {
+  if (run.state === 'awaiting_answers') return 0;
   if (run.state === 'awaiting_approval') return 1;
   if (run.state === 'approved' || run.state === 'implementing') return 2;
   if (run.state === 'testing' || run.state === 'repairing') return 3;
@@ -68,7 +70,7 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
   const c = useStyles();
   const ACTIVE = ['running', 'implementing', 'testing', 'repairing', 'publishing'];
   const { value: run, error, reload } = useResource<Run>(`/runs/${runId}`, { pollMs: 2000, poll: r => ACTIVE.includes(r.state) });
-  const active = !run || ACTIVE.includes(run.state);
+  const active = !run || ACTIVE.includes(run.state);  // awaiting_answers / awaiting_approval: idle until a human acts
   const events = useRunEvents(runId, active);
   const ciFetch = useCiFetch();
   const [graph, setGraph] = useState<VizGraph | null>(null);
@@ -175,6 +177,9 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
         ))}
       </Stepper>
 
+      <QuestionsPanel run={run} onDone={reload} />
+      <LimitPanel run={run} onDone={reload} />
+
       {run.state === 'failed' && <WarningPanel severity="error" title={`Failed at ${run.error?.stage}`} message={run.error?.message} />}
 
       <Grid container spacing={2}>
@@ -238,7 +243,10 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
                 <Box key={e.id} display="flex" style={{ gap: 8, cursor: eventNodes(e).length ? 'pointer' : 'default' }} py={0.5} onClick={() => focusEvent(e)}>
                   <Typography variant="caption" className={c.mono} style={{ minWidth: 62 }}>{fmtTime(e.ts)}</Typography>
                   <Box>
-                    <Typography variant="body2" style={{ color: e.type === 'error' ? '#cf222e' : e.type === 'warning' || e.type === 'validation' ? '#bf8700' : undefined }}>
+                    <Typography variant="body2" style={{ color: e.type === 'error' ? '#cf222e'
+                      : e.type === 'warning' || e.type === 'validation' || e.type === 'question' ? '#bf8700'
+                      : e.type === 'review' ? (e.message.includes('REJECTED') ? '#cf222e' : '#1f883d')
+                      : e.type === 'agent' ? '#8250df' : undefined }}>
                       {e.message}
                     </Typography>
                     {e.data?.meta?.duration_s !== undefined && (
@@ -258,16 +266,17 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
 
       <Paper variant="outlined" className={c.section}>
         <Tabs value={tab} onChange={(_, v) => setTab(v)} indicatorColor="primary" variant="scrollable">
-          <Tab label="Approval" /><Tab label="Implementation" /><Tab label="Requirements" /><Tab label="Impact" /><Tab label="Plan" /><Tab label="Test plan" /><Tab label="Risk" />
+          <Tab label="Approval" /><Tab label="Documents" /><Tab label="Implementation" /><Tab label="Requirements" /><Tab label="Impact" /><Tab label="Plan" /><Tab label="Test plan" /><Tab label="Risk" />
         </Tabs>
         <Box p={2}>
           {tab === 0 && <ApprovalPanel run={run} onDone={reload} />}
-          {tab === 1 && <ImplementationPanel run={run} repoUrl={repoUrl} onDone={reload} />}
-          {tab === 2 && <RequirementsPanel run={run} />}
-          {tab === 3 && <ImpactPanel run={run} repoUrl={repoUrl} />}
-          {tab === 4 && <PlanPanel run={run} repoUrl={repoUrl} />}
-          {tab === 5 && <TestPlanPanel run={run} repoUrl={repoUrl} />}
-          {tab === 6 && <RiskPanel run={run} />}
+          {tab === 1 && <DocumentsPanel run={run} />}
+          {tab === 2 && <ImplementationPanel run={run} repoUrl={repoUrl} onDone={reload} />}
+          {tab === 3 && <RequirementsPanel run={run} />}
+          {tab === 4 && <ImpactPanel run={run} repoUrl={repoUrl} />}
+          {tab === 5 && <PlanPanel run={run} repoUrl={repoUrl} />}
+          {tab === 6 && <TestPlanPanel run={run} repoUrl={repoUrl} />}
+          {tab === 7 && <RiskPanel run={run} />}
         </Box>
       </Paper>
 

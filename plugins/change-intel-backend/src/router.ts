@@ -163,6 +163,21 @@ export async function createRouter({
       actor => client.call('POST', `/runs/${id}/continue`, { actor, instructions: parsed.data.instructions })));
   });
 
+  const answersSchema = z.object({ answers: z.record(z.string().regex(/^[A-Za-z0-9_-]{1,20}$/), z.string().trim().min(1).max(1000)) });
+  router.post('/runs/:id/answers', async (req, res) => {
+    const id = param(req.params.id, RUN_ID, 'run id');
+    const parsed = answersSchema.safeParse(req.body);
+    if (!parsed.success) throw new InputError(parsed.error.toString());
+    res.status(202).json(await audited(req, 'change-intel-answers', `run ${id}`,
+      actor => client.call('POST', `/runs/${id}/answers`, { answers: parsed.data.answers, actor })));
+  });
+
+  router.post('/runs/:id/resume', async (req, res) => {
+    const id = param(req.params.id, RUN_ID, 'run id');
+    res.status(202).json(await audited(req, 'change-intel-resume', `run ${id}`,
+      actor => client.call('POST', `/runs/${id}/resume`, { actor })));
+  });
+
   router.post('/runs/:id/recheck', async (req, res) => {
     const id = param(req.params.id, RUN_ID, 'run id');
     res.json(await audited(req, 'change-intel-recheck', `run ${id}`,

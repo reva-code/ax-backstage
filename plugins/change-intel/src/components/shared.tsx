@@ -28,7 +28,8 @@ const STATE_COLORS: Record<string, string> = {
   running: '#0969da', awaiting_approval: '#8250df', approved: '#1f883d', rejected: '#6e7781', failed: '#cf222e',
   done: '#1f883d', pending: '#8c959f', phase2: '#8c959f', locked: '#8c959f',
   implementing: '#0969da', testing: '#0969da', repairing: '#bf8700', needs_review: '#bf3989', pr_created: '#1f883d',
-  ready: '#8250df', started: '#0969da',
+  ready: '#8250df', started: '#0969da', awaiting_answers: '#bf8700', paused_limit: '#bf8700',
+  approved_doc: '#1f883d', draft: '#8c959f', waiting: '#bf8700', 'open-issues': '#cf222e',
 };
 export function StateChip({ state }: { state: string }) {
   const label = state === 'phase2' ? 'phase 2' : state.replace(/_/g, ' ');

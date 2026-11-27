@@ -53,7 +53,7 @@ export type Missing = { id: string; name: string; file: string; line: number; le
 
 export type Run = {
   id: string; ticket_id: string; title: string | null;
-  state: 'running' | 'awaiting_approval' | 'approved' | 'rejected' | 'failed' | 'implementing' | 'testing' | 'repairing' | 'needs_review'
+  state: 'running' | 'awaiting_answers' | 'paused_limit' | 'awaiting_approval' | 'approved' | 'rejected' | 'failed' | 'implementing' | 'testing' | 'repairing' | 'needs_review'
     | 'ready_for_pr' | 'publishing' | 'pr_created';
   stage: string; created_at: number; snapshot: { id: number; commit: string } | null;
   stages: Record<string, { status: string; started?: number; finished?: number; meta?: any; dropped?: string[]; error?: string }>;
@@ -90,6 +90,14 @@ export type Run = {
   risk?: { score: number; level: Level; reasons: string[]; factors: { name: string; points: number; max: number; detail: string; evidence: string[] }[] };
   error?: { stage: string; message: string };
   implementation?: Implementation;
+  engine?: string;
+  validation?: { verdict: string; questions: { id: string; question: string; blocking: boolean }[]; assumptions: string[] };
+  pause_for_answers?: string[];
+  limit_message?: string;
+  clarifications?: Record<string, { question?: string; answer: string; by: string }>;
+  artifacts?: Record<string, { name: string; title: string; content: string; status: string;
+    reviews: { round: number; verdict: string; issues: string[] }[] }>;
+  agent_session?: { session_id: string; subtype: string; turns: number; cost_usd: number; summary: string };
   approvals?: { gate: string; decision: string; actor: string; comment: string; ts: number }[];
 };
 
@@ -110,6 +118,7 @@ export type Implementation = {
   planned_vs_actual?: { expected: { files: number; classes: number; tests: number }; actual: { files: number; classes: number; tests: number };
     unexpected: { file: string; explanation: string; review: boolean }[]; not_done: { file?: string; step?: number; explanation: string }[] };
   pr?: { url: string; number: number; created_by: string };
+  code_reviews?: { round: number; verdict: string; issues: { contract_id?: string; file?: string; issue: string }[] }[];
   error?: { stage: string; message: string };
 };
 
@@ -164,6 +173,7 @@ export function useResource<T>(path: string | null, opts: { pollMs?: number; pol
   const [value, setValue] = useState<T | undefined>();
   const [error, setError] = useState<Error | undefined>();
   const [loading, setLoading] = useState(true);
+  const [version, setVersion] = useState(0);   // bumped by reload(): restarts polling after an action
   const pollRef = useRef(opts.poll);
   pollRef.current = opts.poll;
   const load = useCallback(async () => {
@@ -195,8 +205,12 @@ export function useResource<T>(path: string | null, opts: { pollMs?: number; pol
       stopped = true;
       if (timer) clearTimeout(timer);
     };
-  }, [load, opts.pollMs]);
-  return { value, error, loading, reload: load };
+  }, [load, opts.pollMs, version]);
+  const reload = useCallback(async () => {
+    setVersion(v => v + 1);
+    return load();
+  }, [load]);
+  return { value, error, loading, reload };
 }
 
 /** Incrementally fetch run events while the run is active. */
