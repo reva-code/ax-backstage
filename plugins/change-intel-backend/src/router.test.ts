@@ -65,13 +65,20 @@ describe('change-intel router', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('passes the cost routes through and validates the run id', async () => {
+  it('relays the Langfuse cost routes and validates ids', async () => {
     const { calls, client } = setup();
     const a = await app(client);
-    await request(a).get('/costs').expect(200);
-    await request(a).get('/runs/abc123def0/costs').expect(200);
-    expect((await request(a).get('/runs/NOT-HEX/costs')).status).toBe(400);
-    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /costs', 'GET /runs/abc123def0/costs']);
+    await request(a).get('/langfuse/overview').expect(200);
+    await request(a).get('/langfuse/tickets/14').expect(200);
+    await request(a).get('/langfuse/tickets/14').query({ run: 'abc123def0' }).expect(200);
+    await request(a).get(`/langfuse/traces/${'a'.repeat(32)}`).expect(200);
+    expect((await request(a).get('/langfuse/tickets/14x')).status).toBe(400);
+    expect((await request(a).get('/langfuse/tickets/14').query({ run: '../x' })).status).toBe(400);
+    expect((await request(a).get('/langfuse/traces/xyz')).status).toBe(400);
+    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual([
+      'GET /langfuse/overview', 'GET /langfuse/sessions/14', 'GET /langfuse/sessions/14?run_id=abc123def0',
+      `GET /langfuse/traces/${'a'.repeat(32)}`,
+    ]);
   });
 
   it('passes validated queries through', async () => {

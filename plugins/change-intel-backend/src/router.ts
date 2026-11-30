@@ -118,10 +118,16 @@ export async function createRouter({
     res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/events${q({ after })}`));
   });
   router.get('/tests/baselines', async (req, res) => { await user(req); res.json(await client.call('GET', '/tests/baselines')); });
-  router.get('/costs', async (req, res) => { await user(req); res.json(await client.call('GET', '/costs')); });
-  router.get('/runs/:id/costs', async (req, res) => {
+  // cost and traces come from Langfuse (it does the adding up); the engine only relays them
+  router.get('/langfuse/overview', async (req, res) => { await user(req); res.json(await client.call('GET', '/langfuse/overview')); });
+  router.get('/langfuse/tickets/:id', async (req, res) => {
     await user(req);
-    res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/costs`));
+    const run = req.query.run ? param(String(req.query.run), RUN_ID, 'run id') : undefined;
+    res.json(await client.call('GET', `/langfuse/sessions/${param(req.params.id, /^\d{1,9}$/, 'ticket id')}${q({ run_id: run })}`));
+  });
+  router.get('/langfuse/traces/:id', async (req, res) => {
+    await user(req);
+    res.json(await client.call('GET', `/langfuse/traces/${param(req.params.id, /^[0-9a-f]{32}$/, 'trace id')}`));
   });
 
   // ── queries & actions ───────────────────────────────────────────────

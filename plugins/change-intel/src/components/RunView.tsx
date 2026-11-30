@@ -15,7 +15,7 @@ import { NodeDetails } from './NodeDetails';
 import { ImplementationPanel } from './ImplementationPanel';
 import { Expandable } from './Fullscreen';
 import { DocumentsPanel, LimitPanel, QuestionsPanel } from './BmadPanels';
-import { RunCostPanel } from './CostPanels';
+import { TicketCosts } from './CostPanels';
 import { FileLink, LevelChip, StateChip, Tile, Warn, blobUrl, nodeName, useStyles } from './shared';
 
 const PRIORITY_COLORS: Record<string, string> = { P1: '#cf222e', P2: '#bf8700', P3: '#8c959f' };
@@ -278,7 +278,7 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
           {tab === 5 && <PlanPanel run={run} repoUrl={repoUrl} />}
           {tab === 6 && <TestPlanPanel run={run} repoUrl={repoUrl} />}
           {tab === 7 && <RiskPanel run={run} />}
-          {tab === 8 && <RunCostPanel runId={run.id} active={active} />}
+          {tab === 8 && <TicketCosts ticketId={String(run.ticket_id)} runId={run.id} active={active} />}
         </Box>
       </Paper>
 

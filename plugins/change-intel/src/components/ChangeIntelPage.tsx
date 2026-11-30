@@ -15,11 +15,12 @@ import { ServiceMap } from './ServiceMap';
 import { Expandable } from './Fullscreen';
 import type { Core } from 'cytoscape';
 import { CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
-import { SpendingPanel } from './CostPanels';
+import { SpendingPanel, TicketPage } from './CostPanels';
 
 export function ChangeIntelPage() {
   const [params, setParams] = useSearchParams();
   const runId = params.get('run');
+  const ticketId = params.get('ticket');
   const tab = Number(params.get('tab') ?? 0);
   const { value: repo, error, loading, reload } = useResource<RepoOverview>('/repo');
   const go = (p: Record<string, string>) => setParams(p);
@@ -39,15 +40,17 @@ export function ChangeIntelPage() {
         {loading && !repo && <Progress />}
         {runId ? (
           <RunView runId={runId} repoUrl={repo?.url} onBack={() => go({ tab: '1' })} />
+        ) : ticketId && /^\d+$/.test(ticketId) ? (
+          <TicketPage ticketId={ticketId} onBack={() => go({ tab: '3' })} onOpenRun={id => go({ run: id })} />
         ) : (
           <>
             <Tabs value={tab} onChange={(_, v) => go({ tab: String(v) })} indicatorColor="primary" style={{ marginBottom: 16 }}>
               <Tab label="Repository" /><Tab label="Tickets" /><Tab label="What if I change…" /><Tab label="Spending" />
             </Tabs>
             {tab === 0 && repo && <Overview repo={repo} onReindexed={reload} />}
-            {tab === 1 && <Tickets onOpen={id => go({ run: id })} />}
+            {tab === 1 && <Tickets onOpen={id => go({ run: id })} onOpenTicket={id => go({ ticket: id })} />}
             {tab === 2 && <Explore />}
-            {tab === 3 && <SpendingPanel onOpen={id => go({ run: id })} />}
+            {tab === 3 && <SpendingPanel onOpenTicket={id => go({ ticket: id })} />}
           </>
         )}
       </Content>
@@ -143,7 +146,7 @@ function Overview({ repo, onReindexed }: { repo: RepoOverview; onReindexed: () =
 }
 
 // ── tickets ─────────────────────────────────────────────────────────────
-function Tickets({ onOpen }: { onOpen: (runId: string) => void }) {
+function Tickets({ onOpen, onOpenTicket }: { onOpen: (runId: string) => void; onOpenTicket: (ticketId: string) => void }) {
   const c = useStyles();
   const { value, error, loading } = useResource<Ticket[]>('/tickets');
   const { run: act, busy } = useAction();
@@ -168,6 +171,7 @@ function Tickets({ onOpen }: { onOpen: (runId: string) => void }) {
               ))}</TableCell>
               <TableCell>
                 <Button size="small" variant="outlined" color="primary" disabled={busy} onClick={() => analyze(t.id)}>Analyze</Button>
+                {(t.runs ?? []).length > 0 && <Button size="small" onClick={() => onOpenTicket(String(t.id))}>Cost &amp; traces</Button>}
                 {(t.runs ?? []).length > 0 && (
                   <Tooltip title="Re-run every stage; do not reuse requirements and scope from an earlier analysis of the same work item and graph">
                     <Button size="small" disabled={busy} onClick={() => analyze(t.id, true)}>From scratch</Button>

@@ -122,25 +122,28 @@ export type Implementation = {
   error?: { stage: string; message: string };
 };
 
-export type CostStep = {
-  phase: string; kind: 'agent' | 'human' | 'gate' | 'engine'; name: string; detail?: string; model?: string;
-  start: number; end: number; cost_usd: number; turns?: number; tool_calls?: number;
+/** Numbers below come from Langfuse: it adds up cost per session (ticket), per trace and per agent. */
+export type LfStatus = 'completed' | 'failed' | 'paused' | 'running' | 'waiting';
+export type LfOverview = {
+  source: 'langfuse'; url: string; total_usd: number; tokens: number; traces: number; cost_basis: string;
+  by_model: Record<string, number>;
+  sessions: { ticket_id: string; session_id: string; cost_usd: number; tokens: number; traces: number; by_model: Record<string, number>; url: string }[];
 };
-export type AgentCost = {
-  phase: string; agent: string; model?: string; runs: number; turns: number; tool_calls: number; input_tokens: number;
-  output_tokens: number; cache_read_tokens: number; cache_write_tokens: number; cost_usd: number;
+export type LfTraceRow = {
+  trace_id: string; name: string; agent: string; kind: 'agent-session' | 'timeline' | 'cli-call' | string; phase: string;
+  run_id: string; status: LfStatus; reason?: string | null; start: number | null; end: number | null; duration_s: number | null;
+  cost_usd: number; tokens: number; observations: number; model_calls: number; tool_calls: number; subagents: number; url: string;
 };
-export type RunCosts = {
-  run_id: string; ticket_id: string; title?: string; state: string; total_usd: number; cost_basis: string;
-  phases: { phase: string; cost_usd: number; start: number | null; end: number | null; trace_url?: string | null }[];
-  by_model: Record<string, number>; agents: AgentCost[]; steps: CostStep[];
-  langfuse: { session_url?: string | null; traces: Record<string, string> } | null;
+export type LfSession = {
+  source: 'langfuse'; ticket_id: string; session_id: string; title?: string; total_usd: number; tokens: number; trace_count: number;
+  by_model: Record<string, number>; traces: LfTraceRow[]; url: string; cost_basis: string;
+  run_total: { run_id: string; cost_usd: number; tokens: number; traces: number } | null;
 };
-export type CostOverview = {
-  total_usd: number; runs: number; cost_basis: string; by_model: Record<string, number>;
-  tickets: { ticket_id: string; title: string; runs: number; cost_usd: number; analysis_usd: number; implementation_usd: number;
-    last_run: string | null; last_state: string | null; session_url: string | null }[];
-  langfuse: { url?: string | null } | null;
+export type LfTrace = {
+  source: 'langfuse'; trace_id: string; url: string;
+  agents: { agent: string; model?: string; cost_usd: number; input_tokens: number; output_tokens: number; model_calls: number }[];
+  steps: { id: string; type: string; name: string; level?: string; root: boolean; start: number | null; end: number | null;
+    duration_s: number | null; cost_usd: number; model_calls: number; tool_calls: number; human: boolean; stage?: string }[];
 };
 export type Ticket = {
   id: number; type: string; title: string; state: string; description: string; acceptance_criteria: string;
