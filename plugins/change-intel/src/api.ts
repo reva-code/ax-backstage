@@ -294,3 +294,24 @@ export function useAction() {
 
 export const fmtTime = (ts: number) => new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 export const shortId = (id: string) => id.replace(/^(class|method|endpoint|table|event|module|config|external|file):/, '').replace(/^[\w-]+\//, '');
+
+export type InsightColumn = {
+  key: string; ticket: string; run_id: string; run_no?: number; config: string; models?: Record<string, string> | null;
+  cost_usd: number; start: number | null; url: string;
+  tests: { label: string; compiled: boolean; passed: number; new_failures: number; preexisting: number; rounds: number } | null;
+};
+export type InsightAgent = {
+  agent: string; models: string[]; cells: Record<string, { cost_usd: number; input_tokens: number; output_tokens: number; calls: number }>;
+  avg_cost_usd: number; share: number; input_tokens_per_call: number; output_tokens_per_ticket: number; calls_per_ticket: number;
+  flags: string[]; reasons: string[]; consistently_high: boolean;
+};
+export type Suggestion = {
+  id: string; agent: string; reason: string; title: string; why: string; change: string; files: string[]; effect: string;
+  check: string; status: 'proposed' | 'approved' | 'applied' | 'rejected' | 'kept'; consistently_high: boolean;
+  avg_cost_usd: number; share: number; decided_by?: string | null; decided_at?: number | null;
+};
+export type Insights = {
+  source: 'langfuse'; tickets: string[]; columns: InsightColumn[]; totals: Record<string, number>; agents: InsightAgent[];
+  waste: Record<string, number>; baseline_columns: string[]; rules: Record<string, string>; suggestions: Suggestion[];
+  current_models: Record<string, string | null>; url: string; cost_basis: string;
+};

@@ -16,6 +16,7 @@ import { Expandable } from './Fullscreen';
 import type { Core } from 'cytoscape';
 import { CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
 import { SpendingPanel, TicketPage } from './CostPanels';
+import { InsightsPanel } from './InsightsPanel';
 
 export function ChangeIntelPage() {
   const [params, setParams] = useSearchParams();
@@ -45,12 +46,13 @@ export function ChangeIntelPage() {
         ) : (
           <>
             <Tabs value={tab} onChange={(_, v) => go({ tab: String(v) })} indicatorColor="primary" style={{ marginBottom: 16 }}>
-              <Tab label="Repository" /><Tab label="Tickets" /><Tab label="What if I change…" /><Tab label="Spending" />
+              <Tab label="Repository" /><Tab label="Tickets" /><Tab label="What if I change…" /><Tab label="Spending" /><Tab label="Insights" />
             </Tabs>
             {tab === 0 && repo && <Overview repo={repo} onReindexed={reload} />}
             {tab === 1 && <Tickets onOpen={id => go({ run: id })} onOpenTicket={id => go({ ticket: id })} />}
             {tab === 2 && <Explore />}
             {tab === 3 && <SpendingPanel onOpenTicket={id => go({ ticket: id })} />}
+            {tab === 4 && <InsightsPanel />}
           </>
         )}
       </Content>

@@ -125,6 +125,18 @@ export async function createRouter({
     const run = req.query.run ? param(String(req.query.run), RUN_ID, 'run id') : undefined;
     res.json(await client.call('GET', `/langfuse/sessions/${param(req.params.id, /^\d{1,9}$/, 'ticket id')}${q({ run_id: run })}`));
   });
+  router.get('/insights', async (req, res) => {
+    await user(req);
+    const tickets = param(String(req.query.tickets ?? '14,15'), /^\d{1,9}(,\d{1,9}){0,9}$/, 'tickets');
+    res.json(await client.call('GET', `/insights?tickets=${tickets}`));  // param() validated and encoded it
+  });
+  router.post('/insights/suggestions/:id', async (req, res) => {
+    const actor = await user(req);
+    const id = param(req.params.id, /^[A-Za-z0-9:_-]{1,80}$/, 'suggestion id');
+    const parsed = z.object({ decision: z.enum(['approved', 'rejected']), note: z.string().max(500).optional() }).safeParse(req.body);
+    if (!parsed.success) throw new InputError(parsed.error.toString());
+    res.json(await client.call('POST', `/insights/suggestions/${id}`, { ...parsed.data, actor }));
+  });
   router.get('/langfuse/traces/:id', async (req, res) => {
     await user(req);
     res.json(await client.call('GET', `/langfuse/traces/${param(req.params.id, /^[0-9a-f]{32}$/, 'trace id')}`));
