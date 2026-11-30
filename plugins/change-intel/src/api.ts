@@ -52,7 +52,7 @@ export type Priority = 'P1' | 'P2' | 'P3';
 export type Missing = { id: string; name: string; file: string; line: number; level: Level; coverage: string; mocked_in: string[]; priority?: Priority; why?: string };
 
 export type Run = {
-  id: string; ticket_id: string; title: string | null;
+  id: string; ticket_id: string; title: string | null; run_no?: number | null;
   state: 'running' | 'awaiting_answers' | 'paused_limit' | 'awaiting_approval' | 'approved' | 'rejected' | 'failed' | 'implementing' | 'testing' | 'repairing' | 'needs_review'
     | 'ready_for_pr' | 'publishing' | 'pr_created';
   stage: string; created_at: number; snapshot: { id: number; commit: string } | null;
@@ -131,7 +131,7 @@ export type LfOverview = {
 };
 export type LfTraceRow = {
   trace_id: string; name: string; agent: string; kind: 'agent-session' | 'timeline' | 'cli-call' | string; phase: string;
-  run_id: string; status: LfStatus; reason?: string | null; start: number | null; end: number | null; duration_s: number | null;
+  run_id: string; run_no?: number | null; status: LfStatus; reason?: string | null; start: number | null; end: number | null; duration_s: number | null;
   cost_usd: number; tokens: number; observations: number; model_calls: number; tool_calls: number; subagents: number; url: string;
 };
 export type LfSession = {
@@ -148,7 +148,7 @@ export type LfTrace = {
 export type Ticket = {
   id: number; type: string; title: string; state: string; description: string; acceptance_criteria: string;
   priority: number | null; tags: string[]; url: string | null; related_ids: number[]; comments: { author: string; text: string; date: string }[];
-  runs?: { id: string; state: string; stage: string; created_at: number }[];
+  runs?: { id: string; state: string; stage: string; created_at: number; run_no?: number }[];
 };
 
 export type RepoOverview = {

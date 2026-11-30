@@ -167,7 +167,7 @@ function Tickets({ onOpen, onOpenTicket }: { onOpen: (runId: string) => void; on
               <TableCell><Typography variant="body2">{t.title}</Typography><Box className={c.row}>{t.type && <Typography variant="caption" className={c.muted}>{t.type}</Typography>}{t.tags.map(tag => <Chip key={tag} size="small" variant="outlined" label={tag} style={{ height: 18 }} />)}</Box></TableCell>
               <TableCell>{t.state}</TableCell><TableCell>{t.priority ?? ''}</TableCell>
               <TableCell>{(t.runs ?? []).map(r => (
-                <Box key={r.id} className={c.row}><Link component="button" onClick={() => onOpen(r.id)}>{fmtTime(r.created_at)}</Link><StateChip state={r.state} /></Box>
+                <Box key={r.id} className={c.row}><Link component="button" onClick={() => onOpen(r.id)}>{r.run_no ? `Run ${r.run_no}` : fmtTime(r.created_at)}</Link><StateChip state={r.state} /></Box>
               ))}</TableCell>
               <TableCell>
                 <Button size="small" variant="outlined" color="primary" disabled={busy} onClick={() => analyze(t.id)}>Analyze</Button>

@@ -156,7 +156,8 @@ export function RunView({ runId, repoUrl, onBack }: { runId: string; repoUrl?: s
       <Box className={c.row} mb={1}>
         <IconButton size="small" onClick={onBack} aria-label="back"><ArrowBackIcon /></IconButton>
         <Typography variant="h5">
-          {run.ticket?.url ? <Link href={run.ticket.url} target="_blank" rel="noopener">#{run.ticket_id}</Link> : `#${run.ticket_id}`}{' '}
+          {run.ticket?.url ? <Link href={run.ticket.url} target="_blank" rel="noopener">#{run.ticket_id}</Link> : `#${run.ticket_id}`}
+          {run.run_no ? ` · Run ${run.run_no}` : ''}{' '}
           {run.title ?? 'Loading work item…'}
         </Typography>
         <StateChip state={run.state} />

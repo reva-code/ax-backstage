@@ -19,7 +19,7 @@ const STATUS: Record<LfStatus, { color: string; label: string }> = {
   completed: { color: '#1f883d', label: 'completed' }, failed: { color: '#cf222e', label: 'failed' },
   paused: { color: '#bf8700', label: 'paused' }, running: { color: '#0969da', label: 'running' }, waiting: { color: '#8c959f', label: 'waiting' },
 };
-const KIND: Record<string, string> = { 'agent-session': 'agent session', timeline: 'engine + humans', 'cli-call': 'claude CLI call' };
+const KIND: Record<string, string> = { 'agent-session': 'agent session', 'cli-call': 'claude CLI call' };
 
 function StatusChip({ status, reason }: { status: LfStatus; reason?: string | null }) {
   const s = STATUS[status] ?? STATUS.completed;
@@ -117,7 +117,7 @@ export function TicketCosts({ ticketId, runId, active }: { ticketId: string; run
     <Box>
       <Grid container spacing={2}>
         <Grid item xs={6} md={3}><Tile label={`Ticket #${v.ticket_id} (session)`} value={usd(v.total_usd)} hint={`${v.trace_count} traces · ${tokens(v.tokens)} tokens`} /></Grid>
-        {v.run_total && <Grid item xs={6} md={3}><Tile label="This run" value={usd(v.run_total.cost_usd)} hint={`${v.run_total.traces} traces · run ${v.run_total.run_id}`} /></Grid>}
+        {v.run_total && <Grid item xs={6} md={3}><Tile label={`This run${v.traces[0]?.run_no ? ` (run ${v.traces[0].run_no})` : ''}`} value={usd(v.run_total.cost_usd)} hint={`${v.run_total.traces} traces`} /></Grid>}
         <Grid item xs={6} md={3}><Tile label="Failed or paused" value={bad} color={bad ? '#cf222e' : undefined} hint={bad ? 'still counted: they used the subscription' : 'none'} /></Grid>
         <Grid item xs={12} md={runId ? 3 : 6}><Tile label="By model" value={models(v.by_model).length || '–'} hint={models(v.by_model).map(([m, x]) => `${m} ${usd(x)}`).join(' · ')} /></Grid>
       </Grid>
@@ -138,7 +138,7 @@ export function TicketCosts({ ticketId, runId, active }: { ticketId: string; run
                 <TableRow hover style={{ cursor: 'pointer' }} onClick={() => setOpen(open === t.trace_id ? null : t.trace_id)}>
                   <TableCell padding="checkbox"><IconButton size="small" aria-label="details">{open === t.trace_id ? <KeyboardArrowDownIcon /> : <KeyboardArrowRightIcon />}</IconButton></TableCell>
                   <TableCell>
-                    <Typography variant="body2"><b>{t.agent}</b>{!runId && <Typography component="span" variant="caption" className={c.muted}>{`  run ${t.run_id}`}</Typography>}</Typography>
+                    <Typography variant="body2">{!runId && t.run_no ? <span>Run {t.run_no} · </span> : null}<b>{t.agent}</b></Typography>
                     <Typography variant="caption" className={c.muted}>{KIND[t.kind] ?? t.kind}{t.subagents > 0 ? ` · ${t.subagents} subagent runs` : ''}</Typography>
                   </TableCell>
                   <TableCell><StatusChip status={t.status} reason={t.reason} /></TableCell>
@@ -170,7 +170,7 @@ export function TicketCosts({ ticketId, runId, active }: { ticketId: string; run
 export function TicketPage({ ticketId, onBack, onOpenRun }: { ticketId: string; onBack: () => void; onOpenRun?: (runId: string) => void }) {
   const c = useStyles();
   const { value } = useResource<LfSession>(`/langfuse/tickets/${ticketId}`);
-  const runs = Array.from(new Set((value?.traces ?? []).map(t => t.run_id))).filter(Boolean);
+  const runs = Array.from(new Map((value?.traces ?? []).filter(t => t.run_id).map(t => [t.run_id, t.run_no] as const)).entries());
   return (
     <Box>
       <Box className={c.row} style={{ marginBottom: 12 }}>
@@ -180,7 +180,7 @@ export function TicketPage({ ticketId, onBack, onOpenRun }: { ticketId: string; 
       {onOpenRun && runs.length > 0 && (
         <Box className={c.row} style={{ marginBottom: 12, flexWrap: 'wrap' }}>
           <Typography variant="caption" className={c.muted}>Open a run:</Typography>
-          {runs.map(r => <Link key={r} component="button" onClick={() => onOpenRun(r)}>{r}</Link>)}
+          {runs.map(([id, no]) => <Link key={id} component="button" onClick={() => onOpenRun(id)}>{no ? `Run ${no}` : id}</Link>)}
         </Box>
       )}
       <TicketCosts ticketId={ticketId} />
