@@ -81,15 +81,13 @@ describe('change-intel router', () => {
     ]);
   });
 
-  it('records a yes on a suggestion as the signed-in user, and validates input', async () => {
+  it('relays the insights comparison and validates the ticket list', async () => {
     const { calls, client } = setup();
     const a = await app(client);
     await request(a).get('/insights').query({ tickets: '14,15' }).expect(200);
-    await request(a).post('/insights/suggestions/coder:reads_a_lot').send({ decision: 'approved', actor: 'user:default/mallory' }).expect(200);
-    expect((await request(a).post('/insights/suggestions/coder:reads_a_lot').send({ decision: 'applied' })).status).toBe(400);
     expect((await request(a).get('/insights').query({ tickets: '14;rm' })).status).toBe(400);
-    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /insights?tickets=14%2C15', 'POST /insights/suggestions/coder%3Areads_a_lot']);
-    expect(calls[1].body).toEqual({ decision: 'approved', actor: 'user:default/reviewer' });
+    expect((await request(a).post('/insights/suggestions/coder:reads_a_lot').send({ decision: 'approved' })).status).toBe(404);
+    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /insights?tickets=14%2C15']);
   });
 
   it('passes validated queries through', async () => {

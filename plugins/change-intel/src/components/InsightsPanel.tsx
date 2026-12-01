@@ -3,7 +3,7 @@ import {
   Box, Button, Chip, Grid, Link, Paper, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
 } from '@material-ui/core';
 import { Progress, WarningPanel } from '@backstage/core-components';
-import { Insights, Suggestion, useAction, useResource } from '../api';
+import { Insights, Suggestion, useResource } from '../api';
 import { Tile, useStyles } from './shared';
 import { usd } from './CostPanels';
 
@@ -17,12 +17,8 @@ const STATUS_COLOR: Record<Suggestion['status'], string> = {
 const tok = (n: number) => (n >= 1e3 ? `${(n / 1e3).toFixed(0)}k` : String(Math.round(n)));
 const model = (m: string) => m.replace(/^claude-/, '').replace(/-\d.*$/, '');
 
-function SuggestionCard({ s, onDone }: { s: Suggestion; onDone: () => void }) {
+function SuggestionCard({ s }: { s: Suggestion }) {
   const c = useStyles();
-  const { run: act, busy } = useAction();
-  const decide = async (decision: 'approved' | 'rejected') => {
-    if (await act(`/insights/suggestions/${s.id}`, { decision }, decision === 'approved' ? 'Recorded your yes' : 'Recorded your no')) onDone();
-  };
   return (
     <Paper variant="outlined" style={{ padding: 14, borderLeft: `4px solid ${STATUS_COLOR[s.status]}` }}>
       <Box className={c.row} style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
@@ -38,13 +34,8 @@ function SuggestionCard({ s, onDone }: { s: Suggestion; onDone: () => void }) {
       <Typography variant="body2" style={{ marginTop: 4 }}><b>Expected:</b> {s.effect}</Typography>
       {s.check !== '—' && <Typography variant="caption" className={c.muted}>Check: {s.check}</Typography>}
       <Box className={c.row} style={{ marginTop: 8 }}>
-        {s.status === 'proposed' && (<>
-          <Button size="small" variant="contained" color="primary" disabled={busy} onClick={() => decide('approved')}>Yes, apply</Button>
-          <Button size="small" disabled={busy} onClick={() => decide('rejected')}>No</Button>
-        </>)}
-        {s.status === 'approved' && <Typography variant="caption">Approved by {s.decided_by}. It gets applied, then #14 and #15 are re-run to measure.</Typography>}
-        {s.status === 'applied' && <Typography variant="caption">Applied. Re-run the compared tickets: a new column appears below with the new setup.</Typography>}
-        {s.status === 'rejected' && <Typography variant="caption">Rejected by {s.decided_by}.</Typography>}
+        {s.status === 'applied' && <Typography variant="caption">Applied. Re-run the compared tickets: a new column appears with the new setup.</Typography>}
+        {s.status === 'rejected' && <Typography variant="caption">Rejected{s.decided_by ? ` by ${s.decided_by}` : ''}.</Typography>}
       </Box>
     </Paper>
   );
@@ -55,7 +46,7 @@ export function InsightsPanel() {
   const c = useStyles();
   const [tickets, setTickets] = useState('14,15,16,17,18');
   const [input, setInput] = useState('14,15,16,17,18');
-  const { value, error, loading, reload } = useResource<Insights>(`/insights?tickets=${tickets}`);
+  const { value, error, loading } = useResource<Insights>(`/insights?tickets=${tickets}`);
   if (error) return <WarningPanel severity="warning" title="Could not build the comparison" message={`${error.message}. Is Langfuse running?`} />;
   if (loading || !value) return <Progress />;
   const v = value;
@@ -132,10 +123,10 @@ export function InsightsPanel() {
 
       <Typography variant="h6" style={{ marginTop: 20 }}>Suggestions</Typography>
       <Typography variant="caption" className={c.muted}>
-        Nothing changes until you say yes. After a change, #{v.tickets.join(' and #')} are re-run; the change stays only if the cost drops and the tests do not get worse.
+        These are suggestions only: nothing in Backstage changes the agents. A change is made in the repo when you decide to, and after it #{v.tickets.join(' and #')} are re-run; the change stays only if the cost drops and the tests do not get worse.
       </Typography>
       <Grid container spacing={2} style={{ marginTop: 4 }}>
-        {v.suggestions.map(s => <Grid item xs={12} md={6} key={s.id}><SuggestionCard s={s} onDone={reload} /></Grid>)}
+        {v.suggestions.map(s => <Grid item xs={12} md={6} key={s.id}><SuggestionCard s={s} /></Grid>)}
       </Grid>
       <Box mt={2}><Link href={v.url} target="_blank" rel="noopener">Open Langfuse</Link></Box>
     </Box>
