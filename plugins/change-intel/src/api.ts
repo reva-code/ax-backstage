@@ -313,5 +313,7 @@ export type Suggestion = {
 export type Insights = {
   source: 'langfuse'; tickets: string[]; columns: InsightColumn[]; totals: Record<string, number>; agents: InsightAgent[];
   waste: Record<string, number>; baseline_columns: string[]; rules: Record<string, string>; suggestions: Suggestion[];
+  current_config: string | null;
+  setups: { config: string; columns: string[]; current: boolean; avg_run_usd: number; models: Record<string, string> | null; agents: Record<string, number> }[];
   current_models: Record<string, string | null>; url: string; cost_basis: string;
 };

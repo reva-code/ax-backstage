@@ -53,8 +53,8 @@ function SuggestionCard({ s, onDone }: { s: Suggestion; onDone: () => void }) {
 /** Compare tickets agent by agent (Langfuse numbers), what is consistently expensive and why, and what to change. */
 export function InsightsPanel() {
   const c = useStyles();
-  const [tickets, setTickets] = useState('14,15');
-  const [input, setInput] = useState('14,15');
+  const [tickets, setTickets] = useState('14,15,16,17,18');
+  const [input, setInput] = useState('14,15,16,17,18');
   const { value, error, loading, reload } = useResource<Insights>(`/insights?tickets=${tickets}`);
   if (error) return <WarningPanel severity="warning" title="Could not build the comparison" message={`${error.message}. Is Langfuse running?`} />;
   if (loading || !value) return <Progress />;
@@ -70,6 +70,20 @@ export function InsightsPanel() {
         </Tooltip>
       </Box>
 
+      <Typography variant="h6">Setups</Typography>
+      <Grid container spacing={2} style={{ marginBottom: 8 }}>
+        {v.setups.map(su => {
+          const sonnet = su.models ? Object.entries(su.models).filter(([, m]) => m !== 'haiku').map(([a]) => a) : null;
+          return (
+            <Grid item xs={12} sm={6} md={4} key={su.config}>
+              <Tile label={`${su.config === 'baseline' ? 'Old setup (before 30 Nov)' : su.config}${su.current ? ' · current' : ''}`}
+                value={`${usd(su.avg_run_usd)} per run`}
+                hint={`${su.columns.length} run(s) · ${sonnet ? `on Sonnet: ${sonnet.join(', ') || 'none'}` : 'coder, architect and code reviewer on Sonnet'}`} />
+            </Grid>
+          );
+        })}
+      </Grid>
+      <Typography variant="h6">Runs</Typography>
       <Grid container spacing={2}>
         {cols.map(col => (
           <Grid item xs={12} sm={6} md={3} key={col.key}>
@@ -113,7 +127,7 @@ export function InsightsPanel() {
         </Table>
       </Paper>
       <Typography variant="caption" className={c.muted}>
-        Averages and shares use the {v.baseline_columns.join(' and ')} columns. Consistently high = {v.rules.top3_in_every_ticket} or {v.rules.big_share}.
+        Average, share, flags and reasons are for the current setup ({v.current_config}: {v.baseline_columns.join(', ')}). Consistently high = {v.rules.top3_in_every_ticket} or {v.rules.big_share}.
       </Typography>
 
       <Typography variant="h6" style={{ marginTop: 20 }}>Suggestions</Typography>
