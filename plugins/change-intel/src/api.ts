@@ -94,6 +94,8 @@ export type Run = {
   validation?: { verdict: string; questions: { id: string; question: string; blocking: boolean }[]; assumptions: string[] };
   pause_for_answers?: string[];
   limit_message?: string;
+  limit_kind?: 'usage' | 'budget';             // budget: the run's LiteLLM budget is used up
+  llm_gateway?: { key_alias: string; budget_id: string; team: string; created_at: number; closed_at?: number };
   clarifications?: Record<string, { question?: string; answer: string; by: string }>;
   artifacts?: Record<string, { name: string; title: string; content: string; status: string;
     reviews: { round: number; verdict: string; issues: string[] }[] }>;
@@ -120,6 +122,13 @@ export type Implementation = {
   pr?: { url: string; number: number; created_by: string };
   code_reviews?: { round: number; verdict: string; issues: { contract_id?: string; file?: string; issue: string }[] }[];
   error?: { stage: string; message: string };
+};
+
+/** The run's LiteLLM virtual key: LiteLLM tracks what it spent and refuses calls beyond its limit. */
+export type RunBudget = {
+  run_id: string; ui?: string;
+  budget: { key_alias: string; spend: number; max_budget: number | null; remaining: number | null; blocked: boolean;
+    budget_id: string | null } | null;
 };
 
 /** Numbers below come from Langfuse: it adds up cost per session (ticket), per trace and per agent. */

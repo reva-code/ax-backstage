@@ -81,6 +81,15 @@ describe('change-intel router', () => {
     ]);
   });
 
+  it('relays the LiteLLM gateway status and a run budget, validating the run id', async () => {
+    const { calls, client } = setup();
+    const a = await app(client);
+    await request(a).get('/llm-gateway').expect(200);
+    await request(a).get('/runs/abc123def0/budget').expect(200);
+    expect((await request(a).get('/runs/NOT-HEX/budget')).status).toBe(400);
+    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /llm-gateway', 'GET /runs/abc123def0/budget']);
+  });
+
   it('relays the insights comparison and validates the ticket list', async () => {
     const { calls, client } = setup();
     const a = await app(client);

@@ -3,6 +3,7 @@ import { Box, Button, Chip, Paper, Tab, Tabs, TextField, Typography } from '@mat
 import { MarkdownContent } from '@backstage/core-components';
 import { Run, useAction } from '../api';
 import { Warn, useStyles } from './shared';
+import { RunBudgetPanel } from './CostPanels';
 
 const DOC_ORDER = ['ticket', 'validation', 'functional-spec', 'technical-design', 'test-strategy', 'code-review', 'test-report'];
 const ROLE: Record<string, string> = {
@@ -65,13 +66,16 @@ export function LimitPanel({ run, onDone }: { run: Run; onDone: () => void }) {
   const c = useStyles();
   const { run: act, busy } = useAction();
   if (run.state !== 'paused_limit') return null;
+  const budget = run.limit_kind === 'budget';
   return (
     <Paper variant="outlined" style={{ padding: 16, marginBottom: 16, borderColor: '#bf8700' }}>
-      <Typography variant="h6">Paused: Claude usage limit reached</Typography>
+      <Typography variant="h6">{budget ? "Paused: this run's LiteLLM budget is used up" : 'Paused: Claude usage limit reached'}</Typography>
       <Typography variant="body2">{run.limit_message}</Typography>
+      {budget && <Box style={{ marginTop: 12 }}><RunBudgetPanel runId={run.id} /></Box>}
       <Typography variant="body2" className={c.muted} style={{ marginTop: 4 }}>
-        Everything recorded so far is kept. After the limit resets, resume: the same agent session continues from the
-        first unfinished step.
+        {budget
+          ? 'Everything recorded so far is kept. Raise the limit on this run\'s key in LiteLLM, wait about a minute, then resume: the same agent session continues from the first unfinished step.'
+          : 'Everything recorded so far is kept. After the limit resets, resume: the same agent session continues from the first unfinished step.'}
       </Typography>
       <Button variant="contained" color="primary" style={{ marginTop: 12 }} disabled={busy}
         onClick={async () => { if (await act(`/runs/${run.id}/resume`, {}, 'Resumed')) onDone(); }}>

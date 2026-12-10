@@ -130,6 +130,12 @@ export async function createRouter({
     const tickets = param(String(req.query.tickets ?? '14,15'), /^\d{1,9}(,\d{1,9}){0,9}$/, 'tickets');
     res.json(await client.call('GET', `/insights?tickets=${tickets}`));  // param() validated and encoded it
   });
+  // models and per-run budgets are set in the LiteLLM Admin UI; the engine relays what LiteLLM says
+  router.get('/llm-gateway', async (req, res) => { await user(req); res.json(await client.call('GET', '/llm-gateway')); });
+  router.get('/runs/:id/budget', async (req, res) => {
+    await user(req);
+    res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/budget`));
+  });
   router.get('/langfuse/traces/:id', async (req, res) => {
     await user(req);
     res.json(await client.call('GET', `/langfuse/traces/${param(req.params.id, /^[0-9a-f]{32}$/, 'trace id')}`));

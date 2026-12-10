@@ -7,7 +7,7 @@ import KeyboardArrowDownIcon from '@material-ui/icons/KeyboardArrowDown';
 import KeyboardArrowRightIcon from '@material-ui/icons/KeyboardArrowRight';
 import ArrowBackIcon from '@material-ui/icons/ArrowBack';
 import { Progress, WarningPanel } from '@backstage/core-components';
-import { LfOverview, LfSession, LfStatus, LfTrace, LfTraceRow, fmtTime, useResource } from '../api';
+import { LfOverview, LfSession, LfStatus, LfTrace, LfTraceRow, RunBudget, fmtTime, useResource } from '../api';
 import { Tile, useStyles } from './shared';
 
 // Every number on these panels is Langfuse's own (session, trace and agent totals); Backstage only displays them.
@@ -99,6 +99,64 @@ function TraceDetail({ traceId }: { traceId: string }) {
         <Box mt={1}><LangfuseLink href={value.url} label="Every prompt, reply and tool call in Langfuse" /></Box>
       </Grid>
     </Grid>
+  );
+}
+
+/** The run's budget, as LiteLLM tracks it (the limit is changed in the LiteLLM UI, not here). */
+export function RunBudgetPanel({ runId, active }: { runId: string; active?: boolean }) {
+  const c = useStyles();
+  const { value, error } = useResource<RunBudget>(`/runs/${runId}/budget`, { pollMs: 10000, poll: () => !!active });
+  if (error) {
+    return <WarningPanel severity="warning" title="LiteLLM is not reachable" message={`The run's budget can't be shown: ${error.message}`} />;
+  }
+  if (!value) return null;
+  const b = value.budget;
+  if (!b) {
+    return (
+      <Typography variant="body2" className={c.muted} style={{ marginBottom: 12 }}>
+        This run has no LiteLLM budget (it started before the gateway, or the gateway is off).
+      </Typography>
+    );
+  }
+  const share = b.max_budget ? Math.min(1, b.spend / b.max_budget) : 0;
+  const color = share >= 1 ? '#cf222e' : share >= 0.8 ? '#bf8700' : '#8250df';
+  const ui = value.ui ?? '';
+  return (
+    <Paper variant="outlined" style={{ padding: 16, marginBottom: 16 }}>
+      <Box className={c.row} style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <Box>
+          <Typography variant="h6">Budget (LiteLLM)</Typography>
+          <Typography variant="caption" className={c.muted}>
+            Key <b>{b.key_alias}</b>{b.budget_id ? ` · from budget ${b.budget_id}` : ''}
+            {b.blocked ? ' · closed: the run is over' : ''}
+          </Typography>
+        </Box>
+        {ui && (
+          <Box className={c.row} style={{ gap: 8 }}>
+            <Button size="small" variant="outlined" color="primary" href={`${ui}/api-keys`} target="_blank" rel="noopener"
+              endIcon={<OpenInNewIcon fontSize="small" />}>Change this run's limit</Button>
+            <Button size="small" variant="outlined" href={`${ui}/budgets`} target="_blank" rel="noopener"
+              endIcon={<OpenInNewIcon fontSize="small" />}>Default for new runs</Button>
+          </Box>
+        )}
+      </Box>
+      <Grid container spacing={2} style={{ marginTop: 4 }}>
+        <Grid item xs={4}><Tile label="Spent" value={usd(b.spend)} color={share >= 1 ? '#cf222e' : undefined} /></Grid>
+        <Grid item xs={4}><Tile label="Limit" value={b.max_budget == null ? 'none' : usd(b.max_budget)} /></Grid>
+        <Grid item xs={4}><Tile label="Left" value={b.remaining == null ? '–' : usd(b.remaining)} color={share >= 1 ? '#cf222e' : undefined} /></Grid>
+      </Grid>
+      {b.max_budget != null && (
+        <Box style={{ marginTop: 12, height: 8, borderRadius: 4, background: 'rgba(140,149,159,0.2)' }}
+          role="progressbar" aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="budget used">
+          <Box style={{ height: 8, borderRadius: 4, width: `${Math.max(1, share * 100)}%`, background: color }} />
+        </Box>
+      )}
+      <Typography variant="caption" className={c.muted} style={{ display: 'block', marginTop: 8 }}>
+        LiteLLM refuses calls beyond the limit and the run pauses. Raise the limit on this key (in LiteLLM, Virtual Keys),
+        wait about a minute for it to apply, then Resume. Dollars are what the same work would cost on the API; runs use
+        your Claude subscription.
+      </Typography>
+    </Paper>
   );
 }
 
