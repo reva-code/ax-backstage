@@ -90,6 +90,13 @@ describe('change-intel router', () => {
     expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /llm-gateway', 'GET /runs/abc123def0/budget']);
   });
 
+  it('relays where the Grafana dashboards are', async () => {
+    const { calls, client } = setup();
+    const a = await app(client);
+    await request(a).get('/dashboards').expect(200);
+    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /dashboards']);
+  });
+
   it('relays the insights comparison and validates the ticket list', async () => {
     const { calls, client } = setup();
     const a = await app(client);

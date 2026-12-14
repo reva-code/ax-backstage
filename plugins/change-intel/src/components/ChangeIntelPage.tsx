@@ -15,7 +15,7 @@ import { ServiceMap } from './ServiceMap';
 import { Expandable } from './Fullscreen';
 import type { Core } from 'cytoscape';
 import { CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
-import { SpendingPanel, TicketPage } from './CostPanels';
+import { DashboardLinks, SpendingPanel, TicketPage } from './CostPanels';
 import { InsightsPanel } from './InsightsPanel';
 
 export function ChangeIntelPage() {
@@ -33,6 +33,7 @@ export function ChangeIntelPage() {
           <Box textAlign="right">
             <Typography variant="body2"><Link href={repo.url} target="_blank" rel="noopener" style={{ color: 'inherit' }}>{repo.slug}</Link></Typography>
             <Typography variant="caption">graph @ {repo.snapshot.commit_sha.slice(0, 8)} · {repo.stats.nodes} nodes · {repo.stats.edges} edges</Typography>
+            <Box><DashboardLinks variant="header" /></Box>
           </Box>
         )}
       </Header>
@@ -51,7 +52,12 @@ export function ChangeIntelPage() {
             {tab === 0 && repo && <Overview repo={repo} onReindexed={reload} />}
             {tab === 1 && <Tickets onOpen={id => go({ run: id })} onOpenTicket={id => go({ ticket: id })} />}
             {tab === 2 && <Explore />}
-            {tab === 3 && <SpendingPanel onOpenTicket={id => go({ ticket: id })} />}
+            {tab === 3 && (
+              <>
+                <DashboardLinks />
+                <SpendingPanel onOpenTicket={id => go({ ticket: id })} />
+              </>
+            )}
             {tab === 4 && <InsightsPanel />}
           </>
         )}

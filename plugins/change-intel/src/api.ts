@@ -131,6 +131,13 @@ export type RunBudget = {
     budget_id: string | null } | null;
 };
 
+/** Where the Grafana dashboards are (the engine's /dashboards). */
+export type Dashboards = {
+  url: string;
+  dashboards: { uid: string; title: string; about: string; url: string }[];
+  run_url_template: string;     // contains {run_id}
+};
+
 /** Numbers below come from Langfuse: it adds up cost per session (ticket), per trace and per agent. */
 export type LfStatus = 'completed' | 'failed' | 'paused' | 'running' | 'waiting';
 export type LfOverview = {

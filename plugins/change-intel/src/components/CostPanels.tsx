@@ -7,7 +7,7 @@ import KeyboardArrowDownIcon from '@material-ui/icons/KeyboardArrowDown';
 import KeyboardArrowRightIcon from '@material-ui/icons/KeyboardArrowRight';
 import ArrowBackIcon from '@material-ui/icons/ArrowBack';
 import { Progress, WarningPanel } from '@backstage/core-components';
-import { LfOverview, LfSession, LfStatus, LfTrace, LfTraceRow, RunBudget, fmtTime, useResource } from '../api';
+import { Dashboards, LfOverview, LfSession, LfStatus, LfTrace, LfTraceRow, RunBudget, fmtTime, useResource } from '../api';
 import { Tile, useStyles } from './shared';
 
 // Every number on these panels is Langfuse's own (session, trace and agent totals); Backstage only displays them.
@@ -106,6 +106,7 @@ function TraceDetail({ traceId }: { traceId: string }) {
 export function RunBudgetPanel({ runId, active }: { runId: string; active?: boolean }) {
   const c = useStyles();
   const { value, error } = useResource<RunBudget>(`/runs/${runId}/budget`, { pollMs: 10000, poll: () => !!active });
+  const { value: dashboards } = useResource<Dashboards>('/dashboards');
   if (error) {
     return <WarningPanel severity="warning" title="LiteLLM is not reachable" message={`The run's budget can't be shown: ${error.message}`} />;
   }
@@ -131,14 +132,20 @@ export function RunBudgetPanel({ runId, active }: { runId: string; active?: bool
             {b.blocked ? ' · closed: the run is over' : ''}
           </Typography>
         </Box>
-        {ui && (
-          <Box className={c.row} style={{ gap: 8 }}>
-            <Button size="small" variant="outlined" color="primary" href={`${ui}/api-keys`} target="_blank" rel="noopener"
-              endIcon={<OpenInNewIcon fontSize="small" />}>Change this run's limit</Button>
-            <Button size="small" variant="outlined" href={`${ui}/budgets`} target="_blank" rel="noopener"
-              endIcon={<OpenInNewIcon fontSize="small" />}>Default for new runs</Button>
-          </Box>
-        )}
+        <Box className={c.row} style={{ gap: 8 }}>
+          {ui && (
+            <>
+              <Button size="small" variant="outlined" color="primary" href={`${ui}/api-keys`} target="_blank" rel="noopener"
+                endIcon={<OpenInNewIcon fontSize="small" />}>Change this run's limit</Button>
+              <Button size="small" variant="outlined" href={`${ui}/budgets`} target="_blank" rel="noopener"
+                endIcon={<OpenInNewIcon fontSize="small" />}>Default for new runs</Button>
+            </>
+          )}
+          {dashboards && (
+            <Button size="small" variant="outlined" href={dashboards.run_url_template.replace('{run_id}', encodeURIComponent(runId))}
+              target="_blank" rel="noopener" endIcon={<OpenInNewIcon fontSize="small" />}>Spend in Grafana</Button>
+          )}
+        </Box>
       </Box>
       <Grid container spacing={2} style={{ marginTop: 4 }}>
         <Grid item xs={4}><Tile label="Spent" value={usd(b.spend)} color={share >= 1 ? '#cf222e' : undefined} /></Grid>
@@ -291,5 +298,38 @@ export function SpendingPanel({ onOpenTicket }: { onOpenTicket: (ticketId: strin
         </Table>
       </Paper>
     </Box>
+  );
+}
+
+/** Links to the Grafana dashboards (spend, pipeline, quality, services). Renders nothing if the engine has no Grafana. */
+export function DashboardLinks({ variant = 'panel' }: { variant?: 'panel' | 'header' }) {
+  const c = useStyles();
+  const { value } = useResource<Dashboards>('/dashboards');
+  if (!value) return null;
+  if (variant === 'header') {
+    return (
+      <Typography variant="caption">
+        <Link href={`${value.url}/dashboards?tag=change-intelligence`} target="_blank" rel="noopener" style={{ color: 'inherit' }}>
+          Grafana dashboards
+        </Link>
+      </Typography>
+    );
+  }
+  return (
+    <Paper variant="outlined" style={{ padding: 16, marginBottom: 16 }}>
+      <Typography variant="h6">Dashboards (Grafana)</Typography>
+      <Typography variant="caption" className={c.muted}>
+        Trends across all runs. Spend comes from LiteLLM's own records; pipeline and test numbers from this engine.
+      </Typography>
+      <Grid container spacing={2} style={{ marginTop: 4 }}>
+        {value.dashboards.map(d => (
+          <Grid item xs={12} sm={6} md={3} key={d.uid}>
+            <Button fullWidth variant="outlined" color="primary" href={d.url} target="_blank" rel="noopener"
+              endIcon={<OpenInNewIcon fontSize="small" />} style={{ justifyContent: 'space-between' }}>{d.title}</Button>
+            <Typography variant="caption" className={c.muted} component="div" style={{ marginTop: 4 }}>{d.about}</Typography>
+          </Grid>
+        ))}
+      </Grid>
+    </Paper>
   );
 }

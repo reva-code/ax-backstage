@@ -132,6 +132,8 @@ export async function createRouter({
   });
   // models and per-run budgets are set in the LiteLLM Admin UI; the engine relays what LiteLLM says
   router.get('/llm-gateway', async (req, res) => { await user(req); res.json(await client.call('GET', '/llm-gateway')); });
+  // where the Grafana dashboards are (links only; Grafana reads the engine and LiteLLM itself)
+  router.get('/dashboards', async (req, res) => { await user(req); res.json(await client.call('GET', '/dashboards')); });
   router.get('/runs/:id/budget', async (req, res) => {
     await user(req);
     res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/budget`));
