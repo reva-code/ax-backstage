@@ -97,6 +97,14 @@ describe('change-intel router', () => {
     expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /dashboards']);
   });
 
+  it('relays the MCP server description (read only)', async () => {
+    const { calls, client } = setup();
+    const a = await app(client);
+    await request(a).get('/mcp').expect(200);
+    expect((await request(a).post('/mcp')).status).toBe(404);
+    expect(calls.map(c => `${c.method} ${c.path}`)).toEqual(['GET /mcp']);
+  });
+
   it('relays the insights comparison and validates the ticket list', async () => {
     const { calls, client } = setup();
     const a = await app(client);

@@ -17,6 +17,7 @@ import type { Core } from 'cytoscape';
 import { CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
 import { DashboardLinks, SpendingPanel, TicketPage } from './CostPanels';
 import { InsightsPanel } from './InsightsPanel';
+import { McpPanel } from './McpPanel';
 
 export function ChangeIntelPage() {
   const [params, setParams] = useSearchParams();
@@ -47,7 +48,7 @@ export function ChangeIntelPage() {
         ) : (
           <>
             <Tabs value={tab} onChange={(_, v) => go({ tab: String(v) })} indicatorColor="primary" style={{ marginBottom: 16 }}>
-              <Tab label="Repository" /><Tab label="Tickets" /><Tab label="What if I change…" /><Tab label="Spending" /><Tab label="Insights" />
+              <Tab label="Repository" /><Tab label="Tickets" /><Tab label="What if I change…" /><Tab label="Spending" /><Tab label="Insights" /><Tab label="Claude Code (MCP)" />
             </Tabs>
             {tab === 0 && repo && <Overview repo={repo} onReindexed={reload} />}
             {tab === 1 && <Tickets onOpen={id => go({ run: id })} onOpenTicket={id => go({ ticket: id })} />}
@@ -59,6 +60,7 @@ export function ChangeIntelPage() {
               </>
             )}
             {tab === 4 && <InsightsPanel />}
+            {tab === 5 && <McpPanel />}
           </>
         )}
       </Content>

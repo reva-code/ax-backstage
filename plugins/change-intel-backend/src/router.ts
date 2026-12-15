@@ -134,6 +134,8 @@ export async function createRouter({
   router.get('/llm-gateway', async (req, res) => { await user(req); res.json(await client.call('GET', '/llm-gateway')); });
   // where the Grafana dashboards are (links only; Grafana reads the engine and LiteLLM itself)
   router.get('/dashboards', async (req, res) => { await user(req); res.json(await client.call('GET', '/dashboards')); });
+  // the read-only MCP server for developers' Claude Code: its tools, how to connect, and its usage (from Langfuse)
+  router.get('/mcp', async (req, res) => { await user(req); res.json(await client.call('GET', '/mcp')); });
   router.get('/runs/:id/budget', async (req, res) => {
     await user(req);
     res.json(await client.call('GET', `/runs/${param(req.params.id, RUN_ID, 'run id')}/budget`));

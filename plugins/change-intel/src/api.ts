@@ -138,6 +138,21 @@ export type Dashboards = {
   run_url_template: string;     // contains {run_id}
 };
 
+/** The read-only MCP server (the engine's /mcp): its tools, how to connect, and how it is used (from Langfuse). */
+export type McpInput = { name: string; type: string; required: boolean; default: unknown; options: string[] | null };
+export type McpTool = { name: string; description: string; example: string | null; read_only: boolean; inputs: McpInput[] };
+export type McpUsage = {
+  url: string; environment: string; calls: number; sessions: number; users: number; errors: number;
+  tools: { name: string; calls: number; errors: number; avg_ms: number; p95_ms: number }[];
+  recent: { tool: string; at: string; user: string | null; session: string | null; ms: number; ok: boolean; error: string | null;
+    input: unknown; url: string | null }[];
+};
+export type McpInfo = {
+  name: string; server: string; transport: string; instructions: string; read_only: boolean; engine: string;
+  tools: McpTool[]; connect: string; check: string; tracing: { environment: string; off_switch: string };
+  usage: McpUsage | null; usage_error: string | null;
+};
+
 /** Numbers below come from Langfuse: it adds up cost per session (ticket), per trace and per agent. */
 export type LfStatus = 'completed' | 'failed' | 'paused' | 'running' | 'waiting';
 export type LfOverview = {

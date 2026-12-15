@@ -415,3 +415,75 @@ spec:
   lifecycle: experimental
   owner: group:default/platform-team
   system: system:default/agent-factory
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: change-intelligence
+  title: Change Intelligence
+  description: Code graph and impact analysis for subscription-engine, ticket to plan to pull request, with a read-only MCP server for developers' Claude Code.
+  links:
+    - url: http://localhost:3000/change-intel
+      title: Change Intelligence page
+    - url: http://localhost:3000/change-intel?tab=5
+      title: Claude Code tools (MCP)
+    - url: http://localhost:3001/dashboards?tag=change-intelligence
+      title: Grafana dashboards
+    - url: https://github.com/reva-code/change-intelligence
+      title: Source (change-intelligence)
+spec:
+  owner: group:default/platform-team
+  domain: domain:default/ai-engineering
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: change-intelligence-engine
+  title: Change Intelligence engine
+  description: Indexes subscription-engine into a code graph, analyses Azure DevOps tickets with a BMAD agent team, implements approved plans and opens pull requests.
+  links:
+    - url: http://localhost:3000/change-intel
+      title: Change Intelligence page
+  tags: [impact-analysis, code-graph, llm]
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/change-intelligence
+  providesApis: [api:default/change-intel-mcp]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: change-intel-mcp
+  title: Change Intelligence MCP server
+  description: Read-only MCP tools for Claude Code over the subscription-engine code graph and the ticket analysis runs. Every call is traced to Langfuse.
+  links:
+    - url: http://localhost:3000/change-intel?tab=5
+      title: Tools, how to connect, and usage
+    - url: http://localhost:3100
+      title: Tool calls in Langfuse (environment change-intelligence-mcp)
+  tags: [mcp, claude-code, read-only]
+spec:
+  type: mcp
+  lifecycle: experimental
+  owner: group:default/platform-team
+  system: system:default/change-intelligence
+  definition: |
+    Change Intelligence MCP server (stdio, read-only)
+
+    Connect once:
+      claude mcp add --scope user change-intel --env PYTHONPATH=<change-intelligence repo> \
+        -- <change-intelligence repo>/.venv/bin/python -m changeintel mcp
+
+    Tools:
+      find_code        where is the code for X (search the graph by name or words)
+      code_details     one class/method/endpoint: where it is, what it uses, who uses it, tests, commits
+      what_breaks      what a change affects, and which tests to update, re-run or add
+      tests_covering   which tests cover a method/class/endpoint
+      repo_overview    services, coverage, baseline tests, service-to-service calls
+      list_runs        analysis runs, optionally for one ticket
+      run_summary      what a run decided: contract, scope, plan, tests, risk, approvals, PR
+      run_document     a run's hand-off document (spec, design, test strategy, review, test report)
+
+    Live list with inputs, examples and usage: Change Intelligence page, tab "Claude Code (MCP)".
