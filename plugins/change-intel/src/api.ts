@@ -138,6 +138,12 @@ export type Dashboards = {
   run_url_template: string;     // contains {run_id}
 };
 
+/** The LiteLLM gateway (the engine's /llm-gateway): the default per-run budget and the amounts a run may be started with. */
+export type LlmGateway = {
+  enabled: boolean; url: string; ui: string; team: string; budget_id: string; error?: string;
+  per_run_budget_usd?: number | null; budget_choices?: number[]; max_run_budget_usd?: number;
+};
+
 /** The read-only MCP server (the engine's /mcp): its tools, how to connect, and how it is used (from Langfuse). */
 export type McpInput = { name: string; type: string; required: boolean; default: unknown; options: string[] | null };
 export type McpTool = { name: string; description: string; example: string | null; read_only: boolean; inputs: McpInput[] };

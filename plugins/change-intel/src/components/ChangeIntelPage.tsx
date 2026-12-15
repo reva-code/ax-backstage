@@ -6,7 +6,7 @@ import {
 } from '@material-ui/core';
 import { Content, Header, Page, Progress, WarningPanel } from '@backstage/core-components';
 import {
-  Impact, RepoOverview, Ticket, VizGraph, VizNode, fmtTime, useAction, useCiFetch, useResource,
+  Impact, LlmGateway, RepoOverview, Ticket, VizGraph, VizNode, fmtTime, useAction, useCiFetch, useResource,
 } from '../api';
 import { DEFAULT_FILTERS, ImpactGraph, STAGE_SEQUENCE } from './ImpactGraph';
 import { NodeDetails } from './NodeDetails';
@@ -160,8 +160,15 @@ function Tickets({ onOpen, onOpenTicket }: { onOpen: (runId: string) => void; on
   const c = useStyles();
   const { value, error, loading } = useResource<Ticket[]>('/tickets');
   const { run: act, busy } = useAction();
+  // what each new run may spend in LiteLLM (analysis and implementation); offered only when the gateway is on
+  const { value: gw } = useResource<LlmGateway>('/llm-gateway');
+  const choices = gw?.enabled && !gw.error ? gw.budget_choices ?? [] : [];
+  const fallback = gw?.per_run_budget_usd ?? choices[0];
+  const [budgets, setBudgets] = useState<Record<number, number>>({});
+  const budgetFor = (id: number) => budgets[id] ?? fallback;
   const analyze = async (id: number, fresh = false) => {
-    const r: any = await act(`/tickets/${id}/runs`, { fresh });
+    const budget = choices.length ? budgetFor(id) : undefined;
+    const r: any = await act(`/tickets/${id}/runs`, budget === undefined ? { fresh } : { fresh, budget_usd: budget });
     if (r?.id) onOpen(r.id);
   };
   if (error) return <WarningPanel title="Could not read Azure DevOps work items" message={error.message} />;
@@ -169,17 +176,29 @@ function Tickets({ onOpen, onOpenTicket }: { onOpen: (runId: string) => void; on
   return (
     <Paper variant="outlined">
       <Table size="small">
-        <TableHead><TableRow><TableCell>ID</TableCell><TableCell>Work item</TableCell><TableCell>State</TableCell><TableCell>Priority</TableCell><TableCell>Analyses</TableCell><TableCell /></TableRow></TableHead>
+        <TableHead><TableRow><TableCell>ID</TableCell><TableCell>Work item</TableCell><TableCell style={{ whiteSpace: 'nowrap' }}>State</TableCell><TableCell style={{ whiteSpace: 'nowrap' }}>Prio.</TableCell><TableCell>Analyses</TableCell><TableCell>{choices.length > 0 ? 'Budget · start' : ''}</TableCell></TableRow></TableHead>
         <TableBody>
           {(value ?? []).map(t => (
             <TableRow key={t.id}>
-              <TableCell>{t.url ? <Link href={t.url} target="_blank" rel="noopener">#{t.id}</Link> : `#${t.id}`}</TableCell>
+              <TableCell style={{ whiteSpace: 'nowrap' }}>{t.url ? <Link href={t.url} target="_blank" rel="noopener">#{t.id}</Link> : `#${t.id}`}</TableCell>
               <TableCell><Typography variant="body2">{t.title}</Typography><Box className={c.row}>{t.type && <Typography variant="caption" className={c.muted}>{t.type}</Typography>}{t.tags.map(tag => <Chip key={tag} size="small" variant="outlined" label={tag} style={{ height: 18 }} />)}</Box></TableCell>
-              <TableCell>{t.state}</TableCell><TableCell>{t.priority ?? ''}</TableCell>
+              <TableCell style={{ whiteSpace: 'nowrap' }}>{t.state}</TableCell><TableCell>{t.priority ?? ''}</TableCell>
               <TableCell>{(t.runs ?? []).map(r => (
                 <Box key={r.id} className={c.row}><Link component="button" onClick={() => onOpen(r.id)}>{r.run_no ? `Run ${r.run_no}` : fmtTime(r.created_at)}</Link><StateChip state={r.state} /></Box>
               ))}</TableCell>
-              <TableCell>
+              <TableCell style={{ whiteSpace: 'nowrap' }}>
+                {choices.length > 0 && (
+                  <Tooltip title={`What this run may spend in LiteLLM, analysis and implementation together. The default comes from the ${gw?.budget_id} budget in LiteLLM; at most $${gw?.max_run_budget_usd}.`}>
+                    <Select value={budgetFor(t.id)} disabled={busy} disableUnderline style={{ fontSize: 13, marginRight: 8 }}
+                      onChange={e => setBudgets({ ...budgets, [t.id]: Number(e.target.value) })} inputProps={{ 'aria-label': `budget for work item ${t.id}` }}>
+                      {choices.map(b => (
+                        <MenuItem key={b} value={b} style={{ fontSize: 13 }}>
+                          ${b.toFixed(2)}{b === gw?.per_run_budget_usd ? ' (default)' : ''}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </Tooltip>
+                )}
                 <Button size="small" variant="outlined" color="primary" disabled={busy} onClick={() => analyze(t.id)}>Analyze</Button>
                 {(t.runs ?? []).length > 0 && <Button size="small" onClick={() => onOpenTicket(String(t.id))}>Cost &amp; traces</Button>}
                 {(t.runs ?? []).length > 0 && (

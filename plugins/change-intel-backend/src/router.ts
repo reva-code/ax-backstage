@@ -155,8 +155,14 @@ export async function createRouter({
   router.post('/tickets/:id/runs', async (req, res) => {
     const id = param(req.params.id, /^\d{1,9}$/, 'ticket id');
     const fresh = req.body?.fresh === true;
+    // what this run may spend in LiteLLM; the engine checks it against its maximum (CI_MAX_RUN_BUDGET_USD)
+    const budget = req.body?.budget_usd;
+    if (budget !== undefined && (typeof budget !== 'number' || !Number.isFinite(budget) || budget <= 0)) {
+      throw new InputError('budget_usd must be a positive number');
+    }
     res.status(202).json(await audited(req, 'change-intel-analyze', `work item ${id}`,
-      () => client.call('POST', `/tickets/${id}/runs${fresh ? '?fresh=true' : ''}`), { fresh }));
+      () => client.call('POST', `/tickets/${id}/runs${q({ fresh: fresh ? 'true' : undefined, budget_usd: budget })}`),
+      { fresh, budget_usd: budget ?? null }));
   });
   router.post('/runs/:id/decision', async (req, res) => {
     const id = param(req.params.id, RUN_ID, 'run id');

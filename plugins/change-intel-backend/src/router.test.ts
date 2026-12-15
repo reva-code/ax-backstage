@@ -120,11 +120,16 @@ describe('change-intel router', () => {
     await request(a).get('/graph/node').query({ id: 'method:inv/x.A#b(String,List)' }).expect(200);
     await request(a).post('/tickets/42/runs').expect(202);
     await request(a).post('/tickets/42/runs').send({ fresh: true }).expect(202);
+    await request(a).post('/tickets/42/runs').send({ budget_usd: 5 }).expect(202);
+    for (const bad of [0, -1, '5', 'NaN', null]) {
+      expect((await request(a).post('/tickets/42/runs').send({ budget_usd: bad })).status).toBe(400);
+    }
     await request(a).post('/tests/baselines').send({ modules: ['product-inventory-service'] }).expect(202);
     expect(calls.map(c => c.path)).toEqual([
       '/graph/node?id=method%3Ainv%2Fx.A%23b%28String%2CList%29',
       '/tickets/42/runs',
       '/tickets/42/runs?fresh=true',
+      '/tickets/42/runs?budget_usd=5',
       '/tests/baselines',
     ]);
   });
