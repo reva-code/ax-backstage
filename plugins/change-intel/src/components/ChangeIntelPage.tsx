@@ -14,7 +14,7 @@ import { RunView } from './RunView';
 import { ServiceMap } from './ServiceMap';
 import { Expandable } from './Fullscreen';
 import type { Core } from 'cytoscape';
-import { CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
+import { AccessBanner, CoverageBar, LevelChip, StateChip, Tile, Warn, useStyles } from './shared';
 import { DashboardLinks, SpendingPanel, TicketPage } from './CostPanels';
 import { InsightsPanel } from './InsightsPanel';
 import { McpPanel } from './McpPanel';
@@ -39,6 +39,7 @@ export function ChangeIntelPage() {
         )}
       </Header>
       <Content>
+        <AccessBanner />
         {error && <WarningPanel title="Change Intelligence service unavailable" message={error.message} />}
         {loading && !repo && <Progress />}
         {runId ? (

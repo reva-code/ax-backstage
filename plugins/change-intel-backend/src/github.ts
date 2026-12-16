@@ -58,6 +58,15 @@ export class GitHubClient {
     return { status: res.status, data: text ? JSON.parse(text) : null, remaining: remaining === null ? null : Number(remaining) };
   }
 
+  /** A person's permission on a configured repository: admin, maintain, write, triage, read or none. */
+  async permission(slug: string, login: string): Promise<string> {
+    if (!this.isAllowed(slug)) throw new NotFoundError(`${slug} is not one of the configured repositories`);
+    const r = await this.get(`/repos/${slug}/collaborators/${encodeURIComponent(login)}/permission`);
+    if (r.status === 200) return String(r.data?.role_name ?? r.data?.permission ?? 'none');
+    if (r.status === 404) return 'none';   // no such GitHub user, or no access to a private repository
+    throw new ServiceUnavailableError(`GitHub answered ${r.status}: ${r.data?.message ?? ''}`);
+  }
+
   async summary(slug: string): Promise<RepoSummary> {
     if (!this.isAllowed(slug)) throw new NotFoundError(`${slug} is not one of the configured repositories`);
     const hit = this.cache.get(slug);

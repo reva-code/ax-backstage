@@ -4,7 +4,7 @@ import { InfoCard, Progress, WarningPanel } from '@backstage/core-components';
 import { useApi } from '@backstage/frontend-plugin-api';
 import { Entity, stringifyEntityRef } from '@backstage/catalog-model';
 import { EntityRefLink, catalogApiRef, useEntity } from '@backstage/plugin-catalog-react';
-import { RepoOverview, Run, useResource } from '../api';
+import { RepoOverview, Run, useAccess, useResource } from '../api';
 import { StateChip, Tile, useStyles } from './shared';
 
 export const GITHUB_SLUG = 'github.com/project-slug';
@@ -44,6 +44,20 @@ function CiChip({ status, conclusion }: { status: string; conclusion: string | n
 function Unavailable({ why }: { why?: string }) {
   const c = useStyles();
   return <Typography variant="body2" className={c.muted}>Not available: {why ?? 'unknown'}</Typography>;
+}
+
+/** The signed-in user's own access, when Change Intelligence checks access against this repository. */
+function YourAccess({ slug }: { slug: string }) {
+  const c = useStyles();
+  const access = useAccess();
+  if (!access?.enforced || access.repo?.toLowerCase() !== slug.toLowerCase()) return null;
+  return (
+    <Typography variant="body2" style={{ marginTop: 8 }}>
+      <strong>You:</strong> {access.githubLogin ?? 'guest (not signed in with GitHub)'}
+      {access.permission && <> · {access.permission}</>}
+      {' · '}<span className={c.muted}>{access.canAct ? 'can start runs and approve in Change Intelligence' : 'read-only in Change Intelligence'}</span>
+    </Typography>
+  );
 }
 
 /** Live GitHub facts for a repository entity: activity, open pull requests, CI and who has access. */
@@ -119,6 +133,7 @@ export function GitHubRepoCard() {
               ))}
             </Box>
           ) : <Unavailable why={s.unavailable.access} />}
+          <YourAccess slug={slug} />
           <Typography variant="caption" component="div" className={c.muted} style={{ marginTop: 8 }}>
             People who can push here can also edit this page: its description, owner and links come from the
             repository's <span className={c.mono}>catalog-info.yaml</span> (Edit button above).
