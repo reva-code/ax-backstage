@@ -33,9 +33,19 @@ components `ax-agent-control` and `tag-transition-target` (annotated with `ax-ag
 2. Start Backstage:
    ```sh
    yarn install   # first time only
-   yarn start     # frontend http://localhost:3000, backend http://localhost:7007
+   GITHUB_TOKEN=$(gh auth token) yarn start   # frontend http://localhost:3000, backend http://localhost:7007
    ```
+   The GitHub token lets Backstage read the repositories' own `catalog-info.yaml` (change-intelligence is private)
+   and show live GitHub data on their pages. Without it the private repository's page is missing.
 3. Open http://localhost:3000 and **Enter** as guest.
+
+Repository pages: `subscription-engine` and `change-intelligence` each describe themselves in a `catalog-info.yaml`
+at their root (a Resource of type `repository`). Backstage reads those files from GitHub, so anyone who can push to a
+repository can edit its page (the Edit button opens the file on GitHub). The page adds three cards from the
+change-intel plugin: **GitHub (live)** (recent commits, open pull requests, CI runs, who has access; from
+`GET /api/change-intel/github/repos/:owner/:repo`, only for the repositories in `changeIntel.githubRepos`, cached
+for a minute), **Change Intelligence** (indexed commit, graph size, test coverage and ticket runs; on the engine's own
+repository, whether the engine is up) and **Built from this repository** (the entities that `dependsOn` it).
 
 Configuration (`app-config.yaml`):
 

@@ -1,6 +1,7 @@
 import { coreServices, createBackendPlugin } from '@backstage/backend-plugin-api';
 import { createRouter } from './router';
 import { ChangeIntelClient } from './client';
+import { GitHubClient } from './github';
 
 /**
  * Backend for Change Intelligence. Requires a signed-in Backstage user, validates input, records
@@ -24,8 +25,18 @@ export const changeIntelPlugin = createBackendPlugin({
         const url = config.getOptionalString('changeIntel.serviceUrl') ?? 'http://localhost:8790';
         const token = config.getOptionalString('changeIntel.serviceToken');
         logger.info(`Change Intelligence: using service at ${url}`);
+        // repositories whose catalog page shows live GitHub data; read with the GitHub integration's token
+        const repos = config.getOptionalStringArray('changeIntel.githubRepos') ?? [];
+        const ghToken = (config.getOptionalConfigArray('integrations.github') ?? [])
+          .find(c => (c.getOptionalString('host') ?? 'github.com') === 'github.com')
+          ?.getOptionalString('token');
+        if (repos.length && !ghToken) logger.warn('Change Intelligence: no GitHub token (GITHUB_TOKEN); private repositories will not show');
         httpRouter.use(
-          await createRouter({ httpAuth, logger, auditor, client: new ChangeIntelClient(url.replace(/\/$/, ''), token) }),
+          await createRouter({
+            httpAuth, logger, auditor,
+            client: new ChangeIntelClient(url.replace(/\/$/, ''), token),
+            github: repos.length ? new GitHubClient(repos, ghToken) : undefined,
+          }),
         );
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });
       },

@@ -145,28 +145,6 @@ spec:
 apiVersion: backstage.io/v1alpha1
 kind: API
 metadata:
-  name: tmf637-product-inventory-service
-  title: TMF637 (product-inventory-service)
-  description: 12 endpoints extracted from Spring mappings
-spec:
-  type: openapi
-  lifecycle: experimental
-  system: subscription-engine
-  owner: team-nova
-  definition: "info:\n  title: TMF637\n  version: '4'\nopenapi: 3.0.0\npaths:\n  /tmf-api/productInventoryManagement/v4/hub:\n\
-    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/hub/{}:\n\
-    \    delete:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productAttributeValueChangeEvent:\n\
-    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productBatchEvent:\n\
-    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productCreateEvent:\n\
-    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productDeleteEvent:\n\
-    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productStateChangeEvent:\n\
-    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/product:\n\
-    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/product/{}:\n\
-    \    patch:\n      responses:\n        '200':\n          description: ok\n"
----
-apiVersion: backstage.io/v1alpha1
-kind: API
-metadata:
   name: tmf622-product-order-service
   title: TMF622 (product-order-service)
   description: 3 endpoints extracted from Spring mappings
@@ -196,6 +174,30 @@ spec:
     \    post:\n      responses:\n        '200':\n          description: ok\n"
 ---
 apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: tmf637-product-inventory-service
+  title: TMF637 (product-inventory-service)
+  description: 14 endpoints extracted from Spring mappings
+spec:
+  type: openapi
+  lifecycle: experimental
+  system: subscription-engine
+  owner: team-nova
+  definition: "info:\n  title: TMF637\n  version: '4'\nopenapi: 3.0.0\npaths:\n  /tmf-api/productInventoryManagement/v4/hub:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/hub/{}:\n\
+    \    delete:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productAttributeValueChangeEvent:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productBatchEvent:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productCreateEvent:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productDeleteEvent:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/listener/productStateChangeEvent:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/product:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/product/{}:\n\
+    \    patch:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/product/{}/pause:\n\
+    \    post:\n      responses:\n        '200':\n          description: ok\n  /tmf-api/productInventoryManagement/v4/product/{}/statusHistory:\n\
+    \    get:\n      responses:\n        '200':\n          description: ok\n"
+---
+apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: common-lib
@@ -216,6 +218,8 @@ spec:
   lifecycle: production
   owner: team-apex
   system: subscription-engine
+  dependsOn:
+  - resource:default/subscription-engine-repo
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -238,6 +242,8 @@ spec:
   lifecycle: production
   owner: team-apex
   system: subscription-engine
+  dependsOn:
+  - resource:default/subscription-engine-repo
   providesApis:
   - tmf681-communication-service
 ---
@@ -263,6 +269,7 @@ spec:
   owner: team-atlas
   system: subscription-engine
   dependsOn:
+  - resource:default/subscription-engine-repo
   - component:communication-service
   - component:party-role-service
   providesApis:
@@ -292,6 +299,8 @@ spec:
   lifecycle: production
   owner: team-atlas
   system: subscription-engine
+  dependsOn:
+  - resource:default/subscription-engine-repo
   providesApis:
   - tmf669-party-role-service
 ---
@@ -317,6 +326,7 @@ spec:
   owner: team-apex
   system: subscription-engine
   dependsOn:
+  - resource:default/subscription-engine-repo
   - component:common-lib
   providesApis:
   - tmf676-payment-management-service
@@ -343,6 +353,7 @@ spec:
   owner: team-nova
   system: subscription-engine
   dependsOn:
+  - resource:default/subscription-engine-repo
   - component:communication-service
   providesApis:
   - tmf701-process-flow-service
@@ -368,33 +379,10 @@ spec:
   lifecycle: production
   owner: team-atlas
   system: subscription-engine
+  dependsOn:
+  - resource:default/subscription-engine-repo
   providesApis:
   - tmf620-product-catalog-service
----
-apiVersion: backstage.io/v1alpha1
-kind: Component
-metadata:
-  name: product-inventory-service
-  description: "TMF637 Product Inventory Management Service \u2014 Jio Subscription\
-    \ Engine"
-  tags:
-  - tmf637
-  - java
-  - spring-boot
-  annotations:
-    github.com/project-slug: reva-code/subscription-engine
-    backstage.io/source-location: url:https://github.com/reva-code/subscription-engine/tree/main/product-inventory-service
-    change-intel/module: product-inventory-service
-  links:
-  - url: https://github.com/reva-code/subscription-engine/tree/main/product-inventory-service
-    title: Source
-spec:
-  type: service
-  lifecycle: production
-  owner: team-nova
-  system: subscription-engine
-  providesApis:
-  - tmf637-product-inventory-service
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
@@ -417,6 +405,8 @@ spec:
   lifecycle: production
   owner: team-atlas
   system: subscription-engine
+  dependsOn:
+  - resource:default/subscription-engine-repo
   providesApis:
   - tmf622-product-order-service
 ---
@@ -442,6 +432,7 @@ spec:
   owner: team-nova
   system: subscription-engine
   dependsOn:
+  - resource:default/subscription-engine-repo
   - component:product-catalog-service
   - component:product-inventory-service
   consumesApis:
@@ -470,6 +461,37 @@ spec:
   owner: team-nova
   system: subscription-engine
   dependsOn:
+  - resource:default/subscription-engine-repo
   - component:common-lib
   providesApis:
   - tmf635-usage-management-service
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: product-inventory-service
+  description: "TMF637 Product Inventory Management Service \u2014 Jio Subscription\
+    \ Engine"
+  tags:
+  - tmf637
+  - java
+  - spring-boot
+  annotations:
+    github.com/project-slug: reva-code/subscription-engine
+    backstage.io/source-location: url:https://github.com/reva-code/subscription-engine/tree/main/product-inventory-service
+    change-intel/module: product-inventory-service
+  links:
+  - url: https://github.com/reva-code/subscription-engine/tree/main/product-inventory-service
+    title: Source
+spec:
+  type: service
+  lifecycle: production
+  owner: team-nova
+  system: subscription-engine
+  dependsOn:
+  - resource:default/subscription-engine-repo
+  - component:communication-service
+  providesApis:
+  - tmf637-product-inventory-service
+  consumesApis:
+  - tmf681-communication-service
