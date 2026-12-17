@@ -8,6 +8,9 @@ app:
   signIn:
     github: true
 
+# GitHub sign-in in the same tab (redirect), not a pop-up: Safari blocks localhost pop-ups (PopupRejectedError)
+enableExperimentalRedirectFlow: true
+
 auth:
   environment: development
   providers:
