@@ -1,7 +1,8 @@
 import { ReactNode } from 'react';
 import { Box, Chip, Link, Paper, Tooltip, Typography, makeStyles } from '@material-ui/core';
 import WarningIcon from '@material-ui/icons/Warning';
-import { Level } from '../api';
+import { Alert } from '@material-ui/lab';
+import { Level, useAccess } from '../api';
 
 export const useStyles = makeStyles(theme => ({
   tile: { padding: theme.spacing(1.5, 2), height: '100%' },
@@ -94,5 +95,19 @@ export function CoverageBar({ coverage }: { coverage: Record<string, number> }) 
         {order.map(k => coverage[k] ? <Box key={k} style={{ width: `${(100 * coverage[k]) / total}%`, background: COVERAGE_COLORS[k] }} /> : null)}
       </Box>
     </Tooltip>
+  );
+}
+
+/** Who you are and why you cannot act, shown when access is enforced and you lack write access. */
+export function AccessBanner() {
+  const access = useAccess();
+  if (!access || access.canAct || !access.enforced) return null;
+  return (
+    <Box mb={2}>
+      <Alert severity="info">
+        <strong>Read-only.</strong> {access.reason}{' '}
+        {!access.githubLogin && <>Sign out (Settings) and sign in with GitHub.</>}
+      </Alert>
+    </Box>
   );
 }

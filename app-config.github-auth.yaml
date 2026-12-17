@@ -1,0 +1,26 @@
+# GitHub sign-in, and Change Intelligence actions only for people with write access to subscription-engine.
+# Loaded by scripts/start-backstage.sh when ~/.ax-demo-secrets/github-oauth.env exists. That file holds the GitHub
+# OAuth App (github.com/settings/developers → New OAuth App):
+#   Homepage URL:               http://localhost:3000
+#   Authorization callback URL: http://localhost:7007/api/auth/github/handler/frame
+# as AUTH_GITHUB_CLIENT_ID=... and AUTH_GITHUB_CLIENT_SECRET=...
+app:
+  signIn:
+    github: true
+
+auth:
+  environment: development
+  providers:
+    github:
+      development:
+        clientId: ${AUTH_GITHUB_CLIENT_ID}
+        clientSecret: ${AUTH_GITHUB_CLIENT_SECRET}
+        signIn:
+          resolvers:
+            # the GitHub login becomes the Backstage user (user:default/<login>); no User entity is needed
+            - resolver: usernameMatchingUserEntityName
+              dangerouslyAllowSignInWithoutUserInCatalog: true
+
+changeIntel:
+  # starting runs, approving, implementing and opening pull requests need write access here; guests can look
+  accessRepo: reva-code/subscription-engine

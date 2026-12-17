@@ -2,6 +2,7 @@ import { coreServices, createBackendPlugin } from '@backstage/backend-plugin-api
 import { createRouter } from './router';
 import { ChangeIntelClient } from './client';
 import { GitHubClient } from './github';
+import { RepoAccess } from './access';
 
 /**
  * Backend for Change Intelligence. Requires a signed-in Backstage user, validates input, records
@@ -31,11 +32,19 @@ export const changeIntelPlugin = createBackendPlugin({
           .find(c => (c.getOptionalString('host') ?? 'github.com') === 'github.com')
           ?.getOptionalString('token');
         if (repos.length && !ghToken) logger.warn('Change Intelligence: no GitHub token (GITHUB_TOKEN); private repositories will not show');
+        const github = repos.length ? new GitHubClient(repos, ghToken) : undefined;
+        // who may act: people with write access to this repository on GitHub (unset: every signed-in user)
+        const accessRepo = config.getOptionalString('changeIntel.accessRepo');
+        if (accessRepo && !github?.isAllowed(accessRepo)) {
+          throw new Error(`changeIntel.accessRepo ${accessRepo} must also be listed in changeIntel.githubRepos`);
+        }
+        if (accessRepo) logger.info(`Change Intelligence: actions need write access to ${accessRepo}`);
         httpRouter.use(
           await createRouter({
             httpAuth, logger, auditor,
             client: new ChangeIntelClient(url.replace(/\/$/, ''), token),
-            github: repos.length ? new GitHubClient(repos, ghToken) : undefined,
+            github,
+            access: accessRepo ? new RepoAccess(github, accessRepo) : undefined,
           }),
         );
         httpRouter.addAuthPolicy({ path: '/health', allow: 'unauthenticated' });

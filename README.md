@@ -33,11 +33,23 @@ components `ax-agent-control` and `tag-transition-target` (annotated with `ax-ag
 2. Start Backstage:
    ```sh
    yarn install   # first time only
-   GITHUB_TOKEN=$(gh auth token) yarn start   # frontend http://localhost:3000, backend http://localhost:7007
+   scripts/start-backstage.sh   # frontend http://localhost:3000, backend http://localhost:7007
    ```
-   The GitHub token lets Backstage read the repositories' own `catalog-info.yaml` (change-intelligence is private)
-   and show live GitHub data on their pages. Without it the private repository's page is missing.
-3. Open http://localhost:3000 and **Enter** as guest.
+   The script sets `GITHUB_TOKEN` from `gh auth token` (Backstage reads the repositories' own `catalog-info.yaml`,
+   and change-intelligence is private), binds the UI to `::1` behind change-intelligence's localhost relay, and
+   turns on GitHub sign-in when `~/.ax-demo-secrets/github-oauth.env` exists (below).
+3. Open http://localhost:3000 and **Enter** as guest, or **Sign in** with GitHub.
+
+GitHub sign-in and who may act (`app-config.github-auth.yaml`): create a GitHub OAuth App
+(github.com/settings/developers → New OAuth App; Homepage `http://localhost:3000`, callback
+`http://localhost:7007/api/auth/github/handler/frame`) and put its `AUTH_GITHUB_CLIENT_ID=` and
+`AUTH_GITHUB_CLIENT_SECRET=` in `~/.ax-demo-secrets/github-oauth.env`. Then the sign-in page offers GitHub, your GitHub
+login becomes your Backstage user, and in Change Intelligence only people with **write, maintain or admin** access to
+`reva-code/subscription-engine` (`changeIntel.accessRepo`) can start runs, approve, implement, follow up or open pull
+requests. Everyone else, guests included, can look: the page says why it is read-only and the action buttons are
+disabled; the backend refuses those requests too (403, logged), and `GET /api/change-intel/me` tells who you are and
+what you may do. Permissions are read from GitHub and cached 5 minutes. Without the file nothing changes: guest only,
+everyone may act.
 
 Repository pages: `subscription-engine` and `change-intelligence` each describe themselves in a `catalog-info.yaml`
 at their root (a Resource of type `repository`). Backstage reads those files from GitHub, so anyone who can push to a

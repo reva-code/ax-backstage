@@ -306,10 +306,36 @@ export function useRunEvents(runId: string, active: boolean) {
   return events;
 }
 
+/** Who the signed-in user is and whether they may act (GET /me). Asked once per page load. */
+export type Access = {
+  user: string; githubLogin: string | null; repo: string | null; permission: string | null;
+  canAct: boolean; enforced: boolean; reason: string;
+};
+let accessPromise: Promise<Access> | undefined;
+
+export function useAccess(): Access | undefined {
+  const ciFetch = useCiFetch();
+  const [access, setAccess] = useState<Access | undefined>();
+  useEffect(() => {
+    let live = true;
+    accessPromise ??= ciFetch<Access>('/me').catch(e => {
+      accessPromise = undefined;   // ask again next time
+      throw e;
+    });
+    accessPromise.then(a => live && setAccess(a), () => {});
+    return () => { live = false; };
+  }, [ciFetch]);
+  return access;
+}
+
+/** Runs a state-changing action. `busy` is also true when the user may not act, which disables the action
+ * buttons for people without write access (the backend refuses them either way). */
 export function useAction() {
   const ciFetch = useCiFetch();
   const alertApi = useApi(alertApiRef);
-  const [busy, setBusy] = useState(false);
+  const access = useAccess();
+  const [running, setBusy] = useState(false);
+  const busy = running || access?.canAct === false;
   const run = useCallback(
     async <T,>(path: string, body: unknown, okMessage?: string): Promise<T | undefined> => {
       setBusy(true);

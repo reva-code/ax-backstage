@@ -5,6 +5,7 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { ChangeIntelClient } from './client';
 import { GitHubClient } from './github';
+import { RepoAccess } from './access';
 
 const RUN_ID = /^[a-f0-9]{6,32}$/;
 const NODE_ID = /^[\w:./#(),<>\-$ {}*@[\]]{1,400}$/;
@@ -42,12 +43,14 @@ export async function createRouter({
   auditor,
   client,
   github,
+  access,
 }: {
   httpAuth: HttpAuthService;
   logger: LoggerService;
   auditor: AuditorService;
   client: ChangeIntelClient;
   github?: GitHubClient;
+  access?: RepoAccess;
 }): Promise<express.Router> {
   const router = Router();
   router.use(express.json({ limit: '256kb' }));
@@ -56,6 +59,15 @@ export async function createRouter({
 
   async function audited<T>(req: express.Request, eventId: string, target: string, fn: (actor: string) => Promise<T>, meta = {}) {
     const actor = await user(req);
+    // only people with write access to the repository the changes go to (when changeIntel.accessRepo is set)
+    if (access) {
+      try {
+        await access.require(actor);
+      } catch (e) {
+        logger.warn(`${actor} ${eventId} ${target} refused: ${(e as Error).message}`);
+        throw e;
+      }
+    }
     const event = await auditor.createEvent({ eventId, request: req, severityLevel: 'medium', meta: { target, ...meta } });
     try {
       const out = await fn(actor);
@@ -80,6 +92,15 @@ export async function createRouter({
     } catch (e) {
       res.json({ status: 'degraded', error: (e as Error).message });
     }
+  });
+
+  // who the signed-in user is and whether they may act (start runs, approve, implement, open pull requests)
+  router.get('/me', async (req, res) => {
+    const actor = await user(req);
+    res.json(access ? await access.of(actor) : {
+      user: actor, githubLogin: RepoAccess.githubLogin(actor), repo: null, permission: null, canAct: true, enforced: false,
+      reason: 'Access is not restricted (changeIntel.accessRepo is not set).',
+    });
   });
 
   // ── reads ───────────────────────────────────────────────────────────
