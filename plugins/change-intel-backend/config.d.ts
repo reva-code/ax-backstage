@@ -7,5 +7,7 @@ export interface Config {
      * @visibility secret
      */
     serviceToken?: string;
+    /** GitHub repositories (owner/name) whose catalog page may show live GitHub data. */
+    githubRepos?: string[];
   };
 }

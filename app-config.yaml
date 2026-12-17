@@ -218,6 +218,17 @@ catalog:
       target: ../../catalog/subscription-engine.yaml
       rules:
         - allow: [System, Component, API, Group]
+    # The repositories describe themselves: Backstage reads each one's catalog-info.yaml from GitHub, so anyone who
+    # can push to the repository can edit its page (the page's Edit button opens the file on GitHub).
+    # change-intelligence is private: these need GITHUB_TOKEN.
+    - type: url
+      target: https://github.com/reva-code/subscription-engine/blob/main/catalog-info.yaml
+      rules:
+        - allow: [Resource]
+    - type: url
+      target: https://github.com/reva-code/change-intelligence/blob/main/catalog-info.yaml
+      rules:
+        - allow: [Resource]
     - type: file
       target: ../../catalog/templates/ask-agent-factory/template.yaml
       rules:
@@ -256,6 +267,11 @@ mcpActions:
 # the page links to its live dashboard.
 changeIntel:
   serviceUrl: http://localhost:8790
+  # repositories whose catalog page shows live GitHub data (commits, pull requests, CI, who has access);
+  # read with integrations.github's token, so start Backstage with GITHUB_TOKEN=$(gh auth token)
+  githubRepos:
+    - reva-code/subscription-engine
+    - reva-code/change-intelligence
   # serviceToken: ${CI_SERVICE_TOKEN}
 
 axAgents:

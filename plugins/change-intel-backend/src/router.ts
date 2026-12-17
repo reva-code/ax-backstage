@@ -1,12 +1,14 @@
 import { AuditorService, BackstageCredentials, HttpAuthService, LoggerService } from '@backstage/backend-plugin-api';
-import { InputError } from '@backstage/errors';
+import { InputError, NotFoundError } from '@backstage/errors';
 import { z } from 'zod/v3';
 import express from 'express';
 import Router from 'express-promise-router';
 import { ChangeIntelClient } from './client';
+import { GitHubClient } from './github';
 
 const RUN_ID = /^[a-f0-9]{6,32}$/;
 const NODE_ID = /^[\w:./#(),<>\-$ {}*@[\]]{1,400}$/;
+const GH_NAME = /^[A-Za-z0-9_.-]{1,100}$/;
 const MODULE = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const CHANGES = ['modify', 'behavior', 'signature', 'add', 'remove', 'schema'] as const;
 
@@ -39,11 +41,13 @@ export async function createRouter({
   logger,
   auditor,
   client,
+  github,
 }: {
   httpAuth: HttpAuthService;
   logger: LoggerService;
   auditor: AuditorService;
   client: ChangeIntelClient;
+  github?: GitHubClient;
 }): Promise<express.Router> {
   const router = Router();
   router.use(express.json({ limit: '256kb' }));
@@ -143,6 +147,14 @@ export async function createRouter({
   router.get('/langfuse/traces/:id', async (req, res) => {
     await user(req);
     res.json(await client.call('GET', `/langfuse/traces/${param(req.params.id, /^[0-9a-f]{32}$/, 'trace id')}`));
+  });
+
+  // live GitHub facts for a repository's catalog page; only the repositories in changeIntel.githubRepos
+  router.get('/github/repos/:owner/:repo', async (req, res) => {
+    await user(req);
+    if (!github) throw new NotFoundError('GitHub is not configured');
+    const slug = `${param(req.params.owner, GH_NAME, 'owner')}/${param(req.params.repo, GH_NAME, 'repository')}`;
+    res.json(await github.summary(slug));
   });
 
   // ── queries & actions ───────────────────────────────────────────────

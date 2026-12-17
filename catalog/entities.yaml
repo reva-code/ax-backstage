@@ -450,6 +450,7 @@ spec:
   lifecycle: experimental
   owner: group:default/platform-team
   system: system:default/change-intelligence
+  dependsOn: [resource:default/change-intelligence-repo]
   providesApis: [api:default/change-intel-mcp]
 ---
 apiVersion: backstage.io/v1alpha1
