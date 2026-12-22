@@ -16,7 +16,7 @@ const EXAMPLES = [
   'Where is the code that pauses a product, and is it tested?',
   'What was planned for ticket 14?',
   'Which team owns the product inventory service?',
-  'What breaks if I change how payments are retried?',
+  'What breaks if I change how a product is paused?',
 ];
 
 const SOURCE_LABEL: Record<string, string> = { code: 'Code', run: 'Ticket run', catalog: 'Catalog', doc: 'TechDocs' };
@@ -48,8 +48,14 @@ export function AiAssistantPage() {
     call<Me>('/me').then(setMe, () => setMe(undefined));
     call<Status>('/status').then(setStatus, () => setStatus(undefined));
   }, [call]);
-  useEffect(() => saveConversation(conv), [conv]);
-  useEffect(() => end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' }), [conv.turns.length, pending]);
+  useEffect(() => {
+    saveConversation(conv);
+  }, [conv]);
+  // Braces matter: an effect must return nothing or a cleanup function. Newer browsers make scrollIntoView return a
+  // value, and React then fails as the page closes ("destroy is not a function"), so you could not leave the page.
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
+  }, [conv.turns.length, pending]);
 
   const ask = useCallback(async (text: string) => {
     const q = text.trim();
@@ -170,7 +176,7 @@ function AssistantTurn({ turn }: { turn: Extract<Turn, { role: 'assistant' }> })
         <div className={classes.sources}>
           {a.citations.map(c => (
             <Chip key={c.ref} size="small" variant="outlined" clickable component={Link as any} to={c.url}
-              label={`${SOURCE_LABEL[c.source] ?? c.source}: ${c.title}`} />
+              label={`${c.n}. ${SOURCE_LABEL[c.source] ?? c.source}: ${c.title}`} />
           ))}
         </div>
       )}
