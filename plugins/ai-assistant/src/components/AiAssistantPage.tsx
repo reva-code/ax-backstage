@@ -16,7 +16,7 @@ const EXAMPLES = [
   'Where is the code that pauses a product, and is it tested?',
   'What was planned for ticket 14?',
   'Which team owns the product inventory service?',
-  'What breaks if I change how payments are retried?',
+  'What breaks if I change how a product is paused?',
 ];
 
 const SOURCE_LABEL: Record<string, string> = { code: 'Code', run: 'Ticket run', catalog: 'Catalog', doc: 'TechDocs' };
@@ -170,7 +170,7 @@ function AssistantTurn({ turn }: { turn: Extract<Turn, { role: 'assistant' }> })
         <div className={classes.sources}>
           {a.citations.map(c => (
             <Chip key={c.ref} size="small" variant="outlined" clickable component={Link as any} to={c.url}
-              label={`${SOURCE_LABEL[c.source] ?? c.source}: ${c.title}`} />
+              label={`${c.n}. ${SOURCE_LABEL[c.source] ?? c.source}: ${c.title}`} />
           ))}
         </div>
       )}
