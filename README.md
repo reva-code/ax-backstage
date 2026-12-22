@@ -38,6 +38,8 @@ components `ax-agent-control` and `tag-transition-target` (annotated with `ax-ag
    The script sets `GITHUB_TOKEN` from `gh auth token` (Backstage reads the repositories' own `catalog-info.yaml`,
    and change-intelligence is private), binds the UI to `::1` behind change-intelligence's localhost relay, and
    turns on GitHub sign-in when `~/.ax-demo-secrets/github-oauth.env` exists (below).
+   TechDocs are built on this Mac with MkDocs (once: `uv venv .techdocs-venv --python 3.12 &&
+   uv pip install --python .techdocs-venv/bin/python mkdocs-techdocs-core`); the script puts it on PATH.
 3. Open http://localhost:3000 and **Enter** as guest, or **Sign in** with GitHub.
 
 GitHub sign-in and who may act (`app-config.github-auth.yaml`): create a GitHub OAuth App

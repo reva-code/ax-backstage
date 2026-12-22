@@ -421,6 +421,9 @@ kind: System
 metadata:
   name: change-intelligence
   title: Change Intelligence
+  annotations:
+    # "View TechDocs" opens the docs built from the change-intelligence repository
+    backstage.io/techdocs-entity: resource:default/change-intelligence-repo
   description: Code graph and impact analysis for subscription-engine, ticket to plan to pull request, with a read-only MCP server for developers' Claude Code.
   links:
     - url: http://localhost:3000/change-intel
@@ -440,6 +443,9 @@ kind: Component
 metadata:
   name: change-intelligence-engine
   title: Change Intelligence engine
+  annotations:
+    # "View TechDocs" opens the docs built from the change-intelligence repository
+    backstage.io/techdocs-entity: resource:default/change-intelligence-repo
   description: Indexes subscription-engine into a code graph, analyses Azure DevOps tickets with a BMAD agent team, implements approved plans and opens pull requests.
   links:
     - url: http://localhost:3000/change-intel
