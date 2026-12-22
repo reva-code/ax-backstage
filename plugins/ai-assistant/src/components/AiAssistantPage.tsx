@@ -48,8 +48,14 @@ export function AiAssistantPage() {
     call<Me>('/me').then(setMe, () => setMe(undefined));
     call<Status>('/status').then(setStatus, () => setStatus(undefined));
   }, [call]);
-  useEffect(() => saveConversation(conv), [conv]);
-  useEffect(() => end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' }), [conv.turns.length, pending]);
+  useEffect(() => {
+    saveConversation(conv);
+  }, [conv]);
+  // Braces matter: an effect must return nothing or a cleanup function. Newer browsers make scrollIntoView return a
+  // value, and React then fails as the page closes ("destroy is not a function"), so you could not leave the page.
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ behavior: 'smooth', block: 'end' });
+  }, [conv.turns.length, pending]);
 
   const ask = useCallback(async (text: string) => {
     const q = text.trim();
