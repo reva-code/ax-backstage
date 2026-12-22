@@ -71,8 +71,9 @@ that exists.
 
 Only people signed in with GitHub may ask. Guests see why, and the backend refuses them (403). Each person can have
 one question running at a time, and every question is audited. Each question has its own LiteLLM budget
-(`ci-assistant-question`) and is one Langfuse trace. The conversation is kept in the browser tab only
-(sessionStorage); "New conversation" starts over.
+(`ci-assistant-question`) and is one Langfuse trace. **History**, on the left of the page, lists your own
+conversations, newest first. Click one to reopen it and keep asking, or delete it. Only you see yours, and guests
+have none. The engine keeps conversations for 30 days after they were last used. Reopening one does not call Claude.
 
 The engine reads the catalog with a static token that may only read the catalog (`app-config.engine-access.yaml`).
 The start script creates it once in `~/.ax-demo-secrets/backstage-engine.env`, and the engine reads the same file.
