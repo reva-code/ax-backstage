@@ -1,0 +1,19 @@
+# Read-only access for the Change Intelligence engine (semantic search and the AI Assistant): it reads the catalog,
+# the TechDocs search indexes and the catalog tools of mcp-actions with a static token. Loaded by
+# scripts/start-backstage.sh, which creates the token in ~/.ax-demo-secrets/backstage-engine.env (the engine reads
+# the same file) the first time.
+backend:
+  auth:
+    externalAccess:
+      - type: static
+        options:
+          token: ${CI_BACKSTAGE_TOKEN}
+          subject: change-intelligence-engine
+        accessRestrictions:
+          # catalog: reading only; registering, unregistering, refreshing or deleting entities is refused
+          - plugin: catalog
+            permissionAttribute:
+              action: [read]
+          - plugin: techdocs
+          # the MCP endpoint itself; the assistant only allows get-catalog-entity and query-catalog-entities
+          - plugin: mcp-actions

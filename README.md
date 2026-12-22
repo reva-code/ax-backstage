@@ -59,6 +59,23 @@ change-intel plugin: **GitHub (live)** (recent commits, open pull requests, CI r
 for a minute), **Change Intelligence** (indexed commit, graph size, test coverage and ticket runs; on the engine's own
 repository, whether the engine is up) and **Built from this repository** (the entities that `dependsOn` it).
 
+AI Assistant (`plugins/ai-assistant`, `plugins/ai-assistant-backend`): **AI Assistant** in the left panel. Ask
+about the subscription-engine code, ticket runs, the catalog and TechDocs. The answer comes with clickable sources:
+GitHub lines, runs, catalog pages and TechDocs pages. The Change Intelligence engine answers it (`POST
+/assistant/ask`). It searches by meaning first, using local embeddings over code, runs, catalog and TechDocs. Then a
+short Claude session may make up to 6 read-only tool calls through MCP: the engine's MCP server, plus this Backstage's
+`mcp-actions`, limited to `get-catalog-entity` and `query-catalog-entities`. The engine turns the sources into links,
+so a link always points at something that exists.
+
+Only people signed in with GitHub may ask. Guests see why, and the backend refuses them (403). Each person can have
+one question running at a time, and every question is audited. Each question has its own LiteLLM budget
+(`ci-assistant-question`) and is one Langfuse trace. The conversation is kept in the browser tab only
+(sessionStorage); "New conversation" starts over.
+
+The engine reads the catalog and TechDocs with a read-only static token (`app-config.engine-access.yaml`: catalog
+reads, techdocs, mcp-actions). The start script creates it once in `~/.ax-demo-secrets/backstage-engine.env`, and the
+engine reads the same file.
+
 Configuration (`app-config.yaml`):
 
 ```yaml
