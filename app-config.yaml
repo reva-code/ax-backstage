@@ -168,7 +168,9 @@ proxy:
 techdocs:
   builder: 'local' # Alternatives - 'external'
   generator:
-    runIn: 'docker' # Alternatives - 'local'
+    # local: mkdocs + techdocs-core from .techdocs-venv (scripts/start-backstage.sh puts it on PATH). Docker does not
+    # work here: Colima's socket is not /var/run/docker.sock and macOS temp folders are not shared with its VM.
+    runIn: 'local'
   publisher:
     type: 'local' # Alternatives - 'googleGcs' or 'awsS3'. Read documentation for using alternatives.
 

@@ -12,6 +12,14 @@ GITHUB_TOKEN="$(gh auth token)"
 export GITHUB_TOKEN
 export APP_CONFIG_app_listen_host='::1'
 
+# TechDocs are built locally with mkdocs + techdocs-core from .techdocs-venv (see README)
+if [[ -x .techdocs-venv/bin/mkdocs ]]; then
+  export PATH="$PWD/.techdocs-venv/bin:$PATH"
+  export NO_MKDOCS_2_WARNING=1
+else
+  echo "No .techdocs-venv: TechDocs pages will not build (see README)"
+fi
+
 # absolute paths: `yarn start` resolves --config relative to each package folder
 configs=(--config "$PWD/app-config.yaml")
 secrets="$HOME/.ax-demo-secrets/github-oauth.env"
