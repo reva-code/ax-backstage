@@ -16,6 +16,15 @@ app:
           mergeRelations: true
           showArrowHeads: true
           direction: LR
+    # The Relations card on every entity page. Its "View graph" link passes only what is set here, and the page
+    # falls back to the defaults above for the rest. Without kinds and relations of its own, an entity that others
+    # point at (a repository: the engine dependsOn it, its system hasPart it) opened as one lone node.
+    # Both directions of each relation are listed, so the page shows what the card shows.
+    - entity-card:catalog-graph/relations:
+        config:
+          kinds: [component, resource, api, system, domain, group]
+          relations: [dependsOn, dependencyOf, hasPart, partOf, providesApi, apiProvidedBy, consumesApi,
+                      apiConsumedBy, ownedBy, ownerOf]
     # Default landing page configuration.
     # The catalog is mounted at /catalog by default but is overridden here to
     # serve as the root page. To switch to the Home page, comment out the
