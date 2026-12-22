@@ -14,6 +14,9 @@ export type Me = { user: string; githubLogin: string | null; canAsk: boolean; re
 export type Status = { model: string; docs: number; by_source: Record<string, number>; built_at: number | null;
   skipped: Record<string, string>; error: string | null };
 
+export type ConversationSummary = { id: string; title: string; created_at: number; updated_at: number;
+  questions: number; expires_at: number };
+
 export type Turn =
   | { role: 'user'; content: string; at: number }
   | { role: 'assistant'; content: string; at: number; answer?: Answer; failed?: string };
